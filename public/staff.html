@@ -155,7 +155,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
 // ---------- i18n: the whole tablet UI and dish names follow one language ----------
 const S = {
   zh: { admin: '管理后台', title: '接单', pending: '待输入', tables: '桌台', history: '历史订单', qr: '二维码', soundOn: '声音：开', soundOff: '声音：关', conn: '连接状态',
-    busy0: '出餐：正常', busy1: '出餐：忙碌', busy2: '出餐：非常忙碌', busySet0: '已恢复正常出餐，顾客端的等待提示已关闭。', busySet: '顾客端现在会提示：出餐可能多等约 {m} 分钟。',
+    busy0: '出餐：正常', busy1: '出餐：忙碌', busy2: '出餐：非常忙碌', busySet0: '已恢复正常出餐，顾客端的等待提示已关闭。', busySet: '顾客端现在会提示：出餐可能多等约 {m} 分钟。', busyAuto: '出餐：自动 · {x}', busyAutoX0: '正常', busyAutoX1: '忙碌', busyAutoX2: '非常忙碌', busyAutoSet: '已改为自动：按最近 {w} 分钟收到的菜量（现在 {n} 份）自动切换正常 / 忙碌 / 非常忙碌。数量可在后台 → 店铺资料设定。',
     tapSound: '点一下屏幕任意位置，开启新订单提示音', start: '开始接单', startSub: '请点一下开始。新订单或客人呼叫时平板会响铃，屏幕也会保持常亮。', login: '员工登录', loginSub: '请输入员工密码', tooMany: '尝试次数较多，请稍后再试', badPin: '密码不正确，请再试一次',
     newOrder: '新订单：{t} 号桌', newReq: '{t} 号桌需要服务', tbl: '桌', nOrders: '{n} 张单', justNow: '刚刚', minAgo: '{n} 分钟前', note: '备注', takeaway: '外带',
     taAll: '此单全部外带', taSome: '此单有部分菜品外带', total: '合计', done: '已输入收银机', voidBtn: '作废此单（错误单或重复下单）', voidConfirm: '确定作废这张订单吗？作废后不需要输入收银机。',
@@ -166,7 +166,7 @@ const S = {
     clear: '清台（客人已结账离开）', clearConfirm: '确定为 {t} 号桌清台吗？', clearWarn: '提醒：还有 {n} 张单没有输入收银机。', cleared: '{t} 号桌已清台', entered: '已输入',
     call: '呼叫服务员', remind: '催菜', rwater: '需要加水', rcutlery: '需要餐具或纸巾', rsauce: '需要酱料或辣椒', rother: '客人请服务员过去', handled: '已处理', orderedAgo: '下单 {n} 分钟', reqTitle: '客人服务提醒' },
   en: { admin: 'Back office', title: 'Orders', pending: 'To enter', tables: 'Tables', history: 'History', qr: 'QR codes', soundOn: 'Sound: on', soundOff: 'Sound: off', conn: 'Connection',
-    busy0: 'Kitchen: normal', busy1: 'Kitchen: busy', busy2: 'Kitchen: very busy', busySet0: 'Back to normal. The waiting notice for guests is now off.', busySet: 'Guests will now see: food may take about {m} minutes longer.',
+    busy0: 'Kitchen: normal', busy1: 'Kitchen: busy', busy2: 'Kitchen: very busy', busySet0: 'Back to normal. The waiting notice for guests is now off.', busySet: 'Guests will now see: food may take about {m} minutes longer.', busyAuto: 'Kitchen: auto · {x}', busyAutoX0: 'normal', busyAutoX1: 'busy', busyAutoX2: 'very busy', busyAutoSet: 'Now automatic: switches between normal / busy / very busy from the dishes ordered in the last {w} minutes (now {n}). Set the numbers in Back office → Shop.',
     tapSound: 'Tap anywhere on the screen to turn on order sounds', start: 'Start taking orders', startSub: 'Please tap to start. The tablet will ring for new orders and guest requests, and the screen will stay on.', login: 'Staff login', loginSub: 'Please enter the staff PIN', tooMany: 'Too many attempts. Please try again shortly.', badPin: 'Incorrect PIN, please try again',
     newOrder: 'New order: table {t}', newReq: 'Table {t} needs assistance', tbl: 'Table', nOrders: '{n} orders', justNow: 'just now', minAgo: '{n} min ago', note: 'Note', takeaway: 'Take away',
     taAll: 'Whole order is take away', taSome: 'Some dishes are take away', total: 'Total', done: 'Entered into POS', voidBtn: 'Void this order (mistake or duplicate)', voidConfirm: 'Void this order? It will not need to be entered into the POS.',
@@ -177,7 +177,7 @@ const S = {
     clear: 'Clear table (guests have paid)', clearConfirm: 'Clear table {t}?', clearWarn: 'Note: {n} order(s) are not yet entered into the POS.', cleared: 'Table {t} cleared', entered: 'Entered',
     call: 'Call staff', remind: 'Food reminder', rwater: 'Water, please', rcutlery: 'Cutlery or tissues', rsauce: 'Extra sauce or chilli', rother: 'Please come to the table', handled: 'Handled', orderedAgo: 'ordered {n} min ago', reqTitle: 'Guest requests' },
   ms: { admin: 'Pentadbir', title: 'Pesanan', pending: 'Untuk dimasukkan', tables: 'Meja', history: 'Sejarah', qr: 'Kod QR', soundOn: 'Bunyi: hidup', soundOff: 'Bunyi: tutup', conn: 'Sambungan',
-    busy0: 'Dapur: biasa', busy1: 'Dapur: sibuk', busy2: 'Dapur: sangat sibuk', busySet0: 'Kembali biasa. Notis menunggu untuk pelanggan telah ditutup.', busySet: 'Pelanggan kini akan melihat: makanan mungkin lambat kira-kira {m} minit.',
+    busy0: 'Dapur: biasa', busy1: 'Dapur: sibuk', busy2: 'Dapur: sangat sibuk', busySet0: 'Kembali biasa. Notis menunggu untuk pelanggan telah ditutup.', busySet: 'Pelanggan kini akan melihat: makanan mungkin lambat kira-kira {m} minit.', busyAuto: 'Dapur: auto · {x}', busyAutoX0: 'biasa', busyAutoX1: 'sibuk', busyAutoX2: 'sangat sibuk', busyAutoSet: 'Kini automatik: bertukar antara biasa / sibuk / sangat sibuk ikut hidangan yang dipesan dalam {w} minit terakhir (kini {n}). Tetapkan nombor di Pejabat belakang → Kedai.',
     tapSound: 'Ketik di mana-mana pada skrin untuk menghidupkan bunyi pesanan', start: 'Mula terima pesanan', startSub: 'Sila tekan untuk mula. Tablet akan berbunyi untuk pesanan baharu dan permintaan pelanggan, dan skrin akan kekal hidup.', login: 'Log masuk kakitangan', loginSub: 'Sila masukkan PIN kakitangan', tooMany: 'Terlalu banyak cubaan. Sila cuba sebentar lagi.', badPin: 'PIN tidak betul, sila cuba lagi',
     newOrder: 'Pesanan baharu: meja {t}', newReq: 'Meja {t} memerlukan bantuan', tbl: 'Meja', nOrders: '{n} pesanan', justNow: 'baru tadi', minAgo: '{n} minit lalu', note: 'Nota', takeaway: 'Bungkus',
     taAll: 'Semua dibungkus', taSome: 'Sebahagian hidangan dibungkus', total: 'Jumlah', done: 'Sudah masuk POS', voidBtn: 'Batalkan pesanan ini (silap atau berganda)', voidConfirm: 'Batalkan pesanan ini? Ia tidak perlu dimasukkan ke POS.',
@@ -239,10 +239,12 @@ $('soundBtn').onclick = () => { soundOn = !soundOn; store.set('staffSound', soun
 $('langBtn').onclick = () => { lang = LANG_ORDER[(LANG_ORDER.indexOf(lang) + 1) % 3]; store.set('staffLang', lang); $('banner').classList.remove('show'); applyLabels(); setView(view); };
 
 // ---------- kitchen busy level (shown to guests) ----------
-function renderBusyBtn() { const b = $('busyBtn'); b.textContent = tr('busy' + busy.level); b.className = 'pill busy-pill lv' + busy.level; }
+// Each tap: automatic -> normal -> busy -> very busy -> automatic
+function renderBusyBtn() { const b = $('busyBtn'); b.textContent = busy.auto ? tr('busyAuto', { x: tr('busyAutoX' + busy.level) }) : tr('busy' + busy.level); b.className = 'pill busy-pill lv' + busy.level; }
 $('busyBtn').onclick = async () => {
-  try { const r = await api('/api/staff/busy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: (busy.level + 1) % 3 }) });
-    busy = r.busy; renderBusyBtn(); showToast(busy.level ? tr('busySet', { m: busy.extra }) : tr('busySet0'), null);
+  const body = busy.auto ? { level: 0 } : busy.level === 2 ? { auto: true } : { level: busy.level + 1 };
+  try { const r = await api('/api/staff/busy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    busy = r.busy; renderBusyBtn(); showToast(busy.auto ? tr('busyAutoSet', { w: busy.window, n: busy.load }) : busy.level ? tr('busySet', { m: busy.extra }) : tr('busySet0'), null);
   } catch {}
 };
 
@@ -312,7 +314,7 @@ async function poll() {
     }
     recentlyUndone.clear();
     seen = ids; seenReq = rids; orders = j.orders; requests = j.requests;
-    if (j.busy.level !== busy.level) { busy = j.busy; renderBusyBtn(); }
+    if (j.busy.level !== busy.level || !!j.busy.auto !== !!busy.auto) { busy = j.busy; renderBusyBtn(); } else busy = j.busy;
     $('netDot').classList.remove('off');
     $('liveCount').textContent = orders.length;
     document.title = (orders.length + requests.length ? `(${orders.length + requests.length}) ` : '') + tr('title');

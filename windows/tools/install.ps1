@@ -156,6 +156,7 @@ Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Se
 Start-Server
 if (Wait-Server) { Ok 'Ordering server is running and will start by itself every time the computer turns on' }
 else { throw 'The server did not start. Please send a photo of this window and the newest file in data\logs.' }
+& (Join-Path $AppDir 'tools\autoupdate-task.ps1')
 
 # 7. Cloudflare Tunnel (makes the web address reach this computer)
 Step 'Step 7 of 7: Cloudflare Tunnel'

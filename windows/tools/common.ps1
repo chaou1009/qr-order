@@ -7,6 +7,7 @@ $ProgressPreference = 'SilentlyContinue'
 $AppDir    = Split-Path -Parent $PSScriptRoot           # folder with server.js
 $InstallTo = 'C:\QROrder'
 $TaskName  = 'QR Ordering Server'
+$UpdateTaskName = 'QR Ordering Auto Update'
 $Node      = Join-Path $AppDir 'runtime\node.exe'
 $Cloudflared = Join-Path $AppDir 'runtime\cloudflared.exe'
 $DataDir   = Join-Path $AppDir 'data'

@@ -88,6 +88,7 @@
   .stock-note { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 8px; padding: 3px 8px; align-self: flex-start; }
   .prep-note { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); align-self: flex-start; }
   .prep-note svg { width: 13px; height: 13px; }
+  .choice.off { opacity: .45; } .ch-left { display: block; font-size: 12px; font-weight: 700; color: var(--accent-ink); } .ch-left.out { color: var(--muted); }
   .stock-note.out { color: var(--muted); background: var(--chip); }
   .item.soldout .stock-note { color: var(--muted); background: var(--chip); }
   .footer-space { background: var(--bg); text-align: center; color: var(--muted-2); font-size: 12px; padding: 24px 16px; }
@@ -330,7 +331,7 @@ const T = {
     noticeTxt: 'Order from your phone · pay at the counter', confirmClear: 'Remove all items from your cart?', dineIn: 'Dine in', takeaway: 'Take away', howServe: 'Dine in or take away?',
     voidNote: 'This order has been cancelled by our staff (wrong or duplicate order). It is not included in your bill.', cancelled: 'Cancelled', tabMine: 'My orders', tabTable: 'Whole table', stNew: 'Received', stDone: 'Confirmed', tableTotal: 'Table total',
     tableNote: 'Everything ordered at your table during this visit', closedT: 'Thank you for dining with us!', closedS: 'We hope to see you again soon. If you would like to order more, please scan the QR code on your table.',
-    specials: 'Today\'s Specials', specialsSub: 'Chef\'s picks for today', viewOrdersBtn: 'View orders', onlyLeft: 'Only {n} left', inCarts: '{n} in other guests\' carts', heldOut: 'Last portions in other guests\' carts', maxLeft: 'Sorry, only {n} left for this dish.', stockErr: 'Sorry, only {n} portion(s) of {x} are available now. We have updated your cart.', reminded: 'Reminder sent', acked: 'Staff is on it', againIn: 'You can remind again in {m} min', cooldown: 'We received your reminder a moment ago. Thank you for your patience!', callStaff: 'Call a staff member', callTitle: 'How may we help you?', rWater: 'Water, please', rCutlery: 'Cutlery or tissues', rSauce: 'Extra sauce or chilli', rOther: 'Please come to our table',
+    specials: 'Today\'s Specials', specialsSub: 'Chef\'s picks for today', viewOrdersBtn: 'View orders', onlyLeft: 'Only {n} left', inCarts: '{n} in other guests\' carts', heldOut: 'Last portions in other guests\' carts', maxLeft: 'Sorry, only {n} left for this dish.', choiceOut: 'Sorry, this choice is not available right now. Please pick another one.', choiceErr: 'Sorry, a choice for {x} has just run out. Please pick another one.', stockErr: 'Sorry, only {n} portion(s) of {x} are available now. We have updated your cart.', reminded: 'Reminder sent', acked: 'Staff is on it', againIn: 'You can remind again in {m} min', cooldown: 'We received your reminder a moment ago. Thank you for your patience!', callStaff: 'Call a staff member', callTitle: 'How may we help you?', rWater: 'Water, please', rCutlery: 'Cutlery or tissues', rSauce: 'Extra sauce or chilli', rOther: 'Please come to our table',
     callSent: 'Thank you! A member of our team will be with you shortly.', notArrived: 'Remind staff: a dish has not arrived yet', callDone: 'Staff notified, coming shortly', remindTitle: 'Which dishes have not arrived yet?',
     remindSub: 'Please tick the dishes you are still waiting for, and we will let the kitchen know right away.', remindBtn: 'Let the kitchen know',
     remindSent: 'Sorry for the wait. We have let the kitchen know.', usually: 'Usually ready in about {m} min', prepTime: 'About {m} min', fromPrice: 'From {p}', noneOverdue: 'Your dishes are still within the usual preparation time. Thank you for your patience!',
@@ -349,7 +350,7 @@ const T = {
     noticeTxt: 'Pesan melalui telefon · bayar di kaunter', confirmClear: 'Buang semua item dari troli?', dineIn: 'Makan sini', takeaway: 'Bungkus', howServe: 'Makan sini atau bungkus?',
     voidNote: 'Pesanan ini telah dibatalkan oleh staf kami (pesanan salah atau berulang). Ia tidak termasuk dalam bil anda.', cancelled: 'Dibatalkan', tabMine: 'Pesanan saya', tabTable: 'Seluruh meja', stNew: 'Diterima', stDone: 'Disahkan', tableTotal: 'Jumlah meja',
     tableNote: 'Semua pesanan meja anda sepanjang kunjungan ini', closedT: 'Terima kasih kerana menjamu selera bersama kami!', closedS: 'Kami harap dapat berjumpa lagi. Jika ingin memesan lagi, sila imbas kod QR di meja anda.',
-    specials: 'Istimewa Hari Ini', specialsSub: 'Pilihan istimewa untuk hari ini', viewOrdersBtn: 'Lihat pesanan', onlyLeft: 'Tinggal {n} sahaja', inCarts: '{n} dalam troli pelanggan lain', heldOut: 'Bahagian terakhir dalam troli pelanggan lain', maxLeft: 'Maaf, hanya tinggal {n} untuk hidangan ini.', stockErr: 'Maaf, hanya {n} bahagian {x} yang tersedia sekarang. Troli anda telah dikemas kini.', reminded: 'Peringatan dihantar', acked: 'Kakitangan sedang uruskan', againIn: 'Boleh ingatkan semula dalam {m} minit', cooldown: 'Kami baru sahaja menerima peringatan anda. Terima kasih atas kesabaran anda!', callStaff: 'Panggil pelayan', callTitle: 'Apa yang boleh kami bantu?', rWater: 'Air kosong, terima kasih', rCutlery: 'Sudu, garpu atau tisu', rSauce: 'Sos atau cili tambahan', rOther: 'Sila datang ke meja kami',
+    specials: 'Istimewa Hari Ini', specialsSub: 'Pilihan istimewa untuk hari ini', viewOrdersBtn: 'Lihat pesanan', onlyLeft: 'Tinggal {n} sahaja', inCarts: '{n} dalam troli pelanggan lain', heldOut: 'Bahagian terakhir dalam troli pelanggan lain', maxLeft: 'Maaf, hanya tinggal {n} untuk hidangan ini.', choiceOut: 'Maaf, pilihan ini tidak tersedia sekarang. Sila pilih yang lain.', choiceErr: 'Maaf, satu pilihan untuk {x} baru sahaja habis. Sila pilih yang lain.', stockErr: 'Maaf, hanya {n} bahagian {x} yang tersedia sekarang. Troli anda telah dikemas kini.', reminded: 'Peringatan dihantar', acked: 'Kakitangan sedang uruskan', againIn: 'Boleh ingatkan semula dalam {m} minit', cooldown: 'Kami baru sahaja menerima peringatan anda. Terima kasih atas kesabaran anda!', callStaff: 'Panggil pelayan', callTitle: 'Apa yang boleh kami bantu?', rWater: 'Air kosong, terima kasih', rCutlery: 'Sudu, garpu atau tisu', rSauce: 'Sos atau cili tambahan', rOther: 'Sila datang ke meja kami',
     callSent: 'Terima kasih! Kakitangan kami akan datang sebentar lagi.', notArrived: 'Ingatkan pelayan: hidangan belum sampai', callDone: 'Pelayan dimaklumkan, akan datang', remindTitle: 'Hidangan mana yang belum sampai?',
     remindSub: 'Sila tandakan hidangan yang masih ditunggu, dan kami akan memaklumkan dapur dengan segera.', remindBtn: 'Maklumkan dapur',
     remindSent: 'Maaf kerana membuat anda menunggu. Kami telah memaklumkan dapur.', usually: 'Biasanya siap dalam kira-kira {m} minit', prepTime: 'Kira-kira {m} minit', fromPrice: 'Dari {p}', noneOverdue: 'Hidangan anda masih dalam tempoh penyediaan biasa. Terima kasih atas kesabaran anda!',
@@ -368,7 +369,7 @@ const T = {
     noticeTxt: '手机点餐 · 柜台付款', confirmClear: '确定要移除购物车里的全部菜品吗？', dineIn: '堂食', takeaway: '外带', howServe: '请问堂食还是外带？',
     voidNote: '此单已由员工取消（错误单或重复下单），不计入您的账单。', cancelled: '已取消', tabMine: '我的订单', tabTable: '本桌订单', stNew: '已收到', stDone: '已确认', tableTotal: '本桌合计',
     tableNote: '本桌这次用餐的所有订单', closedT: '谢谢光临，欢迎再来！', closedS: '期待再次为您服务。如需再点餐，请重新扫描桌上的二维码。',
-    specials: '今日特别', specialsSub: '今天特别推荐，欢迎品尝', viewOrdersBtn: '查看订单', onlyLeft: '仅剩 {n} 份', inCarts: '{n} 份在其他客人的购物车中', heldOut: '最后几份已在其他客人的购物车中', maxLeft: '抱歉，这道菜只剩 {n} 份了。', stockErr: '抱歉，{x} 目前只剩 {n} 份，已为您更新购物车。', reminded: '已提醒', acked: '员工已确认', againIn: '{m} 分钟后可再次提醒', cooldown: '我们刚收到您的提醒，感谢您的耐心等候！', callStaff: '请服务员过来', callTitle: '请问需要什么帮助？', rWater: '麻烦加水', rCutlery: '需要餐具或纸巾', rSauce: '需要酱料或辣椒', rOther: '请服务员过来一下',
+    specials: '今日特别', specialsSub: '今天特别推荐，欢迎品尝', viewOrdersBtn: '查看订单', onlyLeft: '仅剩 {n} 份', inCarts: '{n} 份在其他客人的购物车中', heldOut: '最后几份已在其他客人的购物车中', maxLeft: '抱歉，这道菜只剩 {n} 份了。', choiceOut: '抱歉，这个选项暂时没有了，请选其他的。', choiceErr: '抱歉，{x} 的一个选项刚刚卖完了，请选其他的。', stockErr: '抱歉，{x} 目前只剩 {n} 份，已为您更新购物车。', reminded: '已提醒', acked: '员工已确认', againIn: '{m} 分钟后可再次提醒', cooldown: '我们刚收到您的提醒，感谢您的耐心等候！', callStaff: '请服务员过来', callTitle: '请问需要什么帮助？', rWater: '麻烦加水', rCutlery: '需要餐具或纸巾', rSauce: '需要酱料或辣椒', rOther: '请服务员过来一下',
     callSent: '好的，服务员马上为您过来，谢谢！', notArrived: '提醒服务员：还有菜未上桌', callDone: '已通知服务员，马上过来', remindTitle: '请问哪些菜还没上桌？',
     remindSub: '请勾选还在等待的菜品，我们会马上通知厨房。', remindBtn: '通知厨房',
     remindSent: '抱歉让您久等了，我们已通知厨房。', usually: '一般约 {m} 分钟上桌', prepTime: '约 {m} 分钟', fromPrice: '{p} 起', noneOverdue: '您的菜品还在正常制作时间内，感谢您的耐心等候！',
@@ -474,20 +475,62 @@ function renderPage() {
 function thumb(item, cls = 'thumb') {
   return item.image ? `<img class="${cls}" src="${esc(item.image)}" alt="" loading="lazy">` : `<div class="${cls}">${ICON.dish}</div>`;
 }
-// Limited dishes: what this guest can still add = remaining portions − portions in other guests' carts − own cart.
+// ---- limited portions ----
+// From the server: it.own = the dish's own limit left for this guest (null = none), it.ownTotal = before carts;
+// ingLeft = counted ingredient amounts this guest may still use (count minus other guests' carts), ingTotal = before carts.
+// What one portion takes depends on the choices (Chicken -> chicken, Meat -> x2), so the phone works it out per cart line.
+let ingLeft = {}, ingTotal = {};
 const inCartQty = (id, exceptKey) => cart.filter((l) => l.itemId === id && l.key !== exceptKey).reduce((s, l) => s + l.qty, 0);
-const canAdd = (it, exceptKey) => it.stock == null ? 50 : Math.max(0, it.stock - (it.held || 0) - (it.mine || 0) - inCartQty(it.id, exceptKey));
+function useOf(it, options, withChoices = true) {
+  const use = {}; let mult = 1;
+  for (const [k, v] of Object.entries(it.use || {})) use[k] = (use[k] || 0) + v;
+  if (withChoices) it.options.forEach((g) => (options[g.id] || []).forEach((cid) => { const c = g.choices.find((x) => x.id === cid); if (!c) return;
+    if (c.ing) use[c.ing] = (use[c.ing] || 0) + (c.use || 1); if (c.x > 1) mult *= c.x; }));
+  if (mult > 1) for (const k in use) use[k] *= mult;
+  return use;
+}
+function cartUse(exceptKey) {
+  const u = {}; cart.forEach((l) => { const it = itemsById.get(l.itemId); if (!it || l.key === exceptKey) return;
+    for (const [k, v] of Object.entries(useOf(it, l.options))) u[k] = (u[k] || 0) + v * l.qty; });
+  return u;
+}
+// Portions of a dish with these choices that still fit. mode 'guest' = after other carts and this guest's own cart,
+// 'free' = after other carts only, 'total' = before any cart.
+function fits(it, options, exceptKey, mode = 'guest', withChoices = true) {
+  const left = mode === 'total' ? ingTotal : ingLeft, cu = mode === 'guest' ? cartUse(exceptKey) : {};
+  let n = 50;
+  if (mode !== 'total' && it.own != null) n = Math.min(n, it.own - (mode === 'guest' ? inCartQty(it.id, exceptKey) : 0));
+  if (mode === 'total' && it.ownTotal != null) n = Math.min(n, it.ownTotal);
+  for (const [k, v] of Object.entries(useOf(it, options, withChoices))) if (left[k] != null) n = Math.min(n, Math.floor((left[k] - (cu[k] || 0)) / v));
+  return Math.max(0, n);
+}
+// The most that fits over the choices not picked yet (e.g. Fish still possible when chicken is gone).
+function bestFit(it, options = {}, exceptKey) {
+  let combos = [{ ...options }];
+  it.options.filter((g) => g.type === 'single' && g.choices.some((c) => c.ing || c.x > 1) && !(options[g.id] || []).length).forEach((g) => {
+    const opts = g.choices.map((c) => [c.id]); if (!g.required) opts.push([]);
+    combos = combos.flatMap((cmb) => opts.map((o) => ({ ...cmb, [g.id]: o }))).slice(0, 256);
+  });
+  return Math.max(0, ...combos.map((cmb) => fits(it, cmb, exceptKey)));
+}
+const limited = (it) => it.own != null || Object.keys(it.use || {}).some((k) => ingLeft[k] != null) || it.options.some((g) => g.choices.some((c) => c.ing && ingLeft[c.ing] != null));
+const lineLimited = (it, options) => it.own != null || Object.keys(useOf(it, options)).some((k) => ingLeft[k] != null);
+const canAdd = (it, exceptKey) => limited(it) ? bestFit(it, {}, exceptKey) : 50;
+const leftMsg = (n) => n > 0 ? t('maxLeft').replace('{n}', n) : t('choiceOut');
+// "Only N left" on the menu: only for limits of the dish itself (per-choice limits show inside the dish).
 function stockNote(it) {
-  if (it.stock == null || it.soldOut) return '';
+  if (it.soldOut || !limited(it)) return '';
+  const mine = fits(it, {}, undefined, 'guest', false), all = fits(it, {}, undefined, 'total', false), free = fits(it, {}, undefined, 'free', false);
+  if (all >= 50) return '';
   const parts = [];
-  const left = canAdd(it); // what is still free after other carts and this guest's own cart
-  if (left > 0) parts.push(t('onlyLeft').replace('{n}', left));
-  if (it.held) parts.push(it.stock - it.held <= 0 ? t('heldOut') : t('inCarts').replace('{n}', it.held));
-  return parts.length ? `<div class="stock-note${left <= 0 ? ' out' : ''}">${esc(parts.join(' · '))}</div>` : '';
+  if (mine > 0) parts.push(t('onlyLeft').replace('{n}', mine));
+  const held = Math.max(0, all - free);
+  if (held) parts.push(all - held <= 0 ? t('heldOut') : t('inCarts').replace('{n}', held));
+  return parts.length ? `<div class="stock-note${mine <= 0 ? ' out' : ''}">${esc(parts.join(' · '))}</div>` : '';
 }
 function itemRow(it) {
   const inCart = inCartQty(it.id);
-  const blocked = !it.soldOut && it.stock != null && canAdd(it) <= 0 && !inCart;
+  const blocked = !it.soldOut && limited(it) && canAdd(it) <= 0 && !inCart;
   return `<div class="item${it.soldOut || blocked ? ' soldout' : ''}" data-id="${it.id}">
     <div class="item-info"><div class="item-name">${esc(L(it.name))}</div>${L(it.description) ? `<div class="item-desc">${esc(L(it.description))}</div>` : ''}
       ${stockNote(it)}${config.showPrepTime && !it.soldOut && it.cookMinutes ? `<div class="prep-note">${ICON.clock}${esc(t('prepTime').replace('{m}', it.cookMinutes))}</div>` : ''}<div class="item-price">${priceHTML(it)}</div></div>
@@ -533,7 +576,7 @@ $('scrim').onclick = closeSheets;
 // ---------------- item detail ----------------
 function openItem(id, editKey) {
   const it = itemsById.get(id); if (!it || it.soldOut) return;
-  if (!editKey && canAdd(it) <= 0) return toast(t('maxLeft').replace('{n}', Math.max(0, it.stock - (it.held || 0) - (it.mine || 0))));
+  if (!editKey && canAdd(it) <= 0) return toast(leftMsg(0));
   const existing = editKey ? cart.find((l) => l.key === editKey) : null;
   const options = existing ? JSON.parse(JSON.stringify(existing.options)) : {};
   if (!existing) it.options.forEach((g) => { if (g.type === 'single' && g.required && g.choices.length === 1) options[g.id] = [g.choices[0].id]; });
@@ -558,6 +601,15 @@ function priceHTML(it) {
   return from ? t('fromPrice').replace('{p}', html) : html;
 }
 const discBadge = (it, cls = '') => it.discount && !it.soldOut ? `<span class="disc-badge ${cls}">-${it.discount}%</span>` : '';
+// A choice that takes a counted ingredient: how many are left (shown when 10 or fewer), or used up.
+function choiceState(it, g, c) {
+  if (!limited(it)) return { out: false, left: null };
+  const out = (c.ing || c.x > 1) && bestFit(it, { [g.id]: [c.id] }, detail.editKey) <= 0;
+  let left = null;
+  if (c.ing && ingLeft[c.ing] != null) { left = Math.max(0, Math.floor((ingLeft[c.ing] - (cartUse(detail.editKey)[c.ing] || 0)) / (c.use || 1))); if (left > 10) left = null; }
+  return { out: !!out, left };
+}
+const detailMax = () => limited(detail.item) ? bestFit(detail.item, detail.options, detail.editKey) : 50;
 function missingGroups() { return detail.item.options.filter((g) => g.required && !(detail.options[g.id] || []).length); }
 function renderItem() {
   const { item: it } = detail;
@@ -566,8 +618,9 @@ function renderItem() {
     const req = g.required ? `<span class="badge req${sel.length ? ' ok' : ''}">${sel.length ? '✓ ' : ''}${esc(t('required'))}</span>` : `<span class="badge">${esc(t('optional'))}</span>`;
     return `<div class="group" data-g="${esc(g.id)}"><div class="group-head"><div><b>${esc(L(g.name))}</b>
         <div style="font-size:13px;color:var(--muted)">${esc(t(g.type === 'single' ? 'pickOne' : 'pickAny'))}</div></div>${req}</div>
-      ${g.choices.map((c) => `<label class="choice"><input type="${g.type === 'single' ? 'radio' : 'checkbox'}" name="g-${esc(g.id)}" value="${esc(c.id)}" ${sel.includes(c.id) ? 'checked' : ''}>
-        <span class="mark${g.type === 'single' ? '' : ' box'}"></span><span class="txt">${esc(L(c.name))}</span>${c.price ? `<em>+${rm(Math.round(c.price * 100))}</em>` : ''}</label>`).join('')}</div>`;
+      ${g.choices.map((c) => { const st = choiceState(it, g, c), off = st.out && !sel.includes(c.id);
+        return `<label class="choice${off ? ' off' : ''}"><input type="${g.type === 'single' ? 'radio' : 'checkbox'}" name="g-${esc(g.id)}" value="${esc(c.id)}" ${sel.includes(c.id) ? 'checked' : ''} ${off ? 'disabled' : ''}>
+        <span class="mark${g.type === 'single' ? '' : ' box'}"></span><span class="txt">${esc(L(c.name))}${st.out ? `<small class="ch-left out">${esc(t('soldOut'))}</small>` : st.left != null ? `<small class="ch-left">${esc(t('onlyLeft').replace('{n}', st.left))}</small>` : ''}</span>${c.price ? `<em>+${rm(Math.round(c.price * 100))}</em>` : ''}</label>`; }).join('')}</div>`;
   }).join('');
   const total = unitPrice(it, detail.options) * detail.qty;
   $('itemSheet').innerHTML = `
@@ -604,8 +657,8 @@ function renderItem() {
   $('noteInput').oninput = (e) => { detail.note = e.target.value; };
   sh.querySelectorAll('[data-ta]').forEach((b) => b.onclick = () => { detail.takeaway = b.dataset.ta === '1';
     sh.querySelectorAll('[data-ta]').forEach((x) => x.classList.toggle('on', x === b)); });
-  sh.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => { const max = Math.min(50, canAdd(detail.item, detail.editKey));
-    if (Number(b.dataset.q) > 0 && detail.qty >= max) return toast(t('maxLeft').replace('{n}', Math.max(0, detail.item.stock - (detail.item.held || 0) - (detail.item.mine || 0))));
+  sh.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => { const max = Math.min(50, detailMax());
+    if (Number(b.dataset.q) > 0 && detail.qty >= max) return toast(leftMsg(max));
     detail.qty = Math.max(1, Math.min(max, detail.qty + Number(b.dataset.q))); refreshItemFoot(); });
   $('addBtn').onclick = addDetailToCart;
 }
@@ -626,7 +679,7 @@ function addDetailToCart() {
   }
   const options = {}; Object.entries(detail.options).forEach(([k, v]) => { if (v.length) options[k] = [...v].sort(); });
   const note = detail.note.trim();
-  if (detail.qty > canAdd(detail.item, detail.editKey)) return toast(t('maxLeft').replace('{n}', Math.max(0, detail.item.stock - (detail.item.held || 0) - (detail.item.mine || 0))));
+  { const max = detailMax(); if (detail.qty > max) return toast(leftMsg(max)); }
   if (detail.editKey) cart = cart.filter((l) => l.key !== detail.editKey);
   const takeaway = !!detail.takeaway;
   const same = cart.find((l) => l.itemId === detail.item.id && JSON.stringify(l.options) === JSON.stringify(options) && l.note === note && !!l.takeaway === takeaway);
@@ -646,7 +699,8 @@ function saveCart() {
 let holdsSig = '';
 async function syncHolds(force) {
   if (!seat || seatClosed) return;
-  const holds = []; cart.forEach((l) => { const it = itemsById.get(l.itemId); if (it && it.stock != null) holds.push({ itemId: l.itemId, qty: l.qty }); });
+  const lim = cart.filter((l) => { const it = itemsById.get(l.itemId); return it && lineLimited(it, l.options); });
+  const holds = lim.map((l) => ({ itemId: l.itemId, qty: l.qty, options: l.options }));
   const sig = JSON.stringify(holds); if (!force && sig === holdsSig) return; holdsSig = sig;
   if (!holds.length && !force && sig === '[]' && !syncHolds.had) return; syncHolds.had = holds.length > 0;
   try {
@@ -654,23 +708,22 @@ async function syncHolds(force) {
     applyAvail(r.avail);
     // The server could not reserve everything (someone else was faster): trim the cart.
     let trimmed = null;
-    for (const [id, g] of Object.entries(r.granted)) {
-      let over = inCartQty(Number(id)) - g;
-      for (const l of [...cart].reverse()) { if (over <= 0 || l.itemId !== Number(id)) continue; const cut = Math.min(over, l.qty); l.qty -= cut; over -= cut; trimmed = itemsById.get(l.itemId); }
-    }
+    if (Array.isArray(r.granted)) lim.forEach((l, i) => { const g = r.granted[i]; if (g != null && g < l.qty) { l.qty = g; trimmed = { it: itemsById.get(l.itemId), n: g }; } });
     if (trimmed) { cart = cart.filter((l) => l.qty > 0); store.set(cartKey, cart); renderCartBar(); refreshRows(); holdsSig = '';
-      toast(t('stockErr').replace('{n}', Math.max(0, trimmed.stock - (trimmed.held || 0) - (trimmed.mine || 0))).replace('{x}', L(trimmed.name))); if (openSheet === $('cartSheet')) { if (cart.length) renderCart(); else closeSheets(); } }
+      toast(trimmed.n > 0 ? t('stockErr').replace('{n}', trimmed.n).replace('{x}', L(trimmed.it.name)) : t('choiceErr').replace('{x}', L(trimmed.it.name))); if (openSheet === $('cartSheet')) { if (cart.length) renderCart(); else closeSheets(); } }
   } catch {}
 }
 // The same phone with the menu open in two tabs shares one cart: keep them in step.
 window.addEventListener('storage', (e) => { if (e.key && e.key.endsWith(cartKey)) { cart = store.get(cartKey, []); renderCartBar(); refreshRows(); if (openSheet === $('cartSheet')) { if (cart.length) renderCart(); else closeSheets(); } } });
-setInterval(() => { if (document.visibilityState === 'visible' && cart.some((l) => itemsById.get(l.itemId)?.stock != null)) syncHolds(true); }, 60000);
-// Live availability from the server: { itemId: { soldOut, stock, held } } (dishes not listed are normal).
+setInterval(() => { if (document.visibilityState === 'visible' && cart.some((l) => { const it = itemsById.get(l.itemId); return it && lineLimited(it, l.options); })) syncHolds(true); }, 60000);
+// Live availability from the server: { itemId: { soldOut, stock, own, ownTotal }, _ing: { left, total } } (dishes not listed are normal).
 function applyAvail(avail) {
   if (!avail) return; let changed = false, hide = false;
+  const ing = avail._ing || { left: {}, total: {} };
+  if (JSON.stringify(ing.left) !== JSON.stringify(ingLeft) || JSON.stringify(ing.total) !== JSON.stringify(ingTotal)) { ingLeft = ing.left; ingTotal = ing.total; changed = true; }
   for (const it of itemsById.values()) {
-    const a = avail[it.id] || { soldOut: false, stock: null, held: 0 };
-    if (it.soldOut !== a.soldOut || it.stock !== a.stock || (it.held || 0) !== a.held || (it.mine || 0) !== (a.mine || 0)) { if (config.hideSoldOut && a.soldOut && !it.soldOut) hide = true; it.soldOut = a.soldOut; it.stock = a.stock; it.held = a.held; it.mine = a.mine || 0; changed = true; }
+    const a = avail[it.id] || { soldOut: false, stock: null, own: null, ownTotal: null };
+    if (it.soldOut !== a.soldOut || it.stock !== a.stock || it.own !== a.own || it.ownTotal !== a.ownTotal) { if (config.hideSoldOut && a.soldOut && !it.soldOut) hide = true; it.soldOut = a.soldOut; it.stock = a.stock; it.own = a.own; it.ownTotal = a.ownTotal; changed = true; }
   }
   if (hide) return reloadMenu().catch(() => {}); // shop hides sold-out dishes: take it off the menu
   if (changed) refreshRows();
@@ -703,7 +756,7 @@ function renderCart() {
   const sh = $('cartSheet');
   sh.querySelector('[data-close]').onclick = closeSheets;
   sh.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { const k = b.closest('.cart-line').dataset.k; const l = cart.find((x) => x.key === k);
-    if (Number(b.dataset.d) > 0 && canAdd(itemsById.get(l.itemId)) <= 0) return toast(t('maxLeft').replace('{n}', Math.max(0, itemsById.get(l.itemId).stock - (itemsById.get(l.itemId).held || 0) - (itemsById.get(l.itemId).mine || 0))));
+    if (Number(b.dataset.d) > 0) { const it = itemsById.get(l.itemId); if (lineLimited(it, l.options) && fits(it, l.options) <= 0) return toast(leftMsg(fits(it, l.options, l.key))); }
     l.qty += Number(b.dataset.d); if (l.qty <= 0) cart = cart.filter((x) => x !== l); l.qty = Math.min(50, l.qty); saveCart(); if (cart.length) renderCart(); else closeSheets(); });
   sh.querySelectorAll('[data-edit]').forEach((d) => d.onclick = () => { const l = cart.find((x) => x.key === d.dataset.edit); openItem(l.itemId, l.key); });
   if ($('clearBtn')) $('clearBtn').onclick = () => { if (confirm(t('confirmClear'))) { cart = []; saveCart(); closeSheets(); } };
@@ -720,7 +773,7 @@ async function placeOrder() {
     cart = []; holdsSig = ''; saveCart(); orderCount++; allCount++; renderOrdersBtn(); closeSheets(); showSuccess(res, snapshot);
   } catch (e) {
     if (e.data?.error === 'SEAT_CLOSED') { closeSheets(); return showClosed(); }
-    if (e.data?.error === 'STOCK') { toast(t('stockErr').replace('{n}', e.data.left).replace('{x}', L(e.data.itemName))); holdsSig = ''; await reloadMenu(); syncHolds(true); }
+    if (e.data?.error === 'STOCK') { toast(e.data.left > 0 ? t('stockErr').replace('{n}', e.data.left).replace('{x}', L(e.data.itemName)) : t('choiceErr').replace('{x}', L(e.data.itemName))); holdsSig = ''; await reloadMenu(); syncHolds(true); }
     else if (e.data?.error === 'SOLD_OUT') { toast(t('soldOutErr').replace('{x}', L(e.data.itemName))); await reloadMenu(); }
     else if (e.data?.error === 'ITEM_UNAVAILABLE' || e.data?.error === 'BAD_OPTION' || e.data?.error === 'OPTION_REQUIRED') { toast(t('unavailErr')); await reloadMenu(); }
     else if (e.status === 429) toast(t('tooMany'));
@@ -975,8 +1028,10 @@ async function refreshFromShop() {
   try { config = await api('/api/config'); const y = window.scrollY; await reloadMenu(); renderCartBar(); window.scrollTo(0, y); } catch {}
 }
 async function reloadMenu() {
-  menu = (await api('/api/menu?clientId=' + encodeURIComponent(clientId) + (seat ? '&key=' + encodeURIComponent(seat.key) : ''))).categories;
+  const r = await api('/api/menu?clientId=' + encodeURIComponent(clientId) + (seat ? '&key=' + encodeURIComponent(seat.key) : ''));
+  menu = r.categories;
   itemsById = new Map(menu.flatMap((c) => c.items).map((i) => [i.id, i]));
+  ingLeft = {}; ingTotal = {}; applyAvail(r.avail);
   cart = cart.filter((l) => itemsById.has(l.itemId) && !itemsById.get(l.itemId).soldOut);
   store.set(cartKey, cart);
   if ($('tabs')) renderPage();
