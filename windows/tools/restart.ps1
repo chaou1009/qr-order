@@ -12,6 +12,7 @@ try {
     Restart-Service cloudflared -Force
     Ok 'Cloudflare Tunnel is running'
   }
+  & (Join-Path $PSScriptRoot 'autoupdate-task.ps1')
   $cfg = Read-Config
   if ($cfg.PUBLIC_URL) {
     Start-Sleep -Seconds 5

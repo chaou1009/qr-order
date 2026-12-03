@@ -15,6 +15,9 @@ if (Test-Path $cfgFile) {
   }
 }
 
+# Keep the automatic update check registered (turned off with AUTO_UPDATE=0 in config.ini)
+try { powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'autoupdate-task.ps1') -Quiet | Out-Null } catch {}
+
 while ($true) {
   Get-ChildItem $LogDir -Filter 'server-*.log' | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-14) } | Remove-Item -Force -ErrorAction SilentlyContinue
   $log = Join-Path $LogDir ('server-' + (Get-Date -Format 'yyyy-MM-dd') + '.log')

@@ -106,6 +106,11 @@ CREATE TABLE IF NOT EXISTS item_ingredients (
   PRIMARY KEY (item_id, ing_id)
 );
 CREATE INDEX IF NOT EXISTS idx_item_ing ON item_ingredients(ing_id);
+-- Counted ingredients sitting in guests' carts (worked out from each cart line's choices, e.g. Fish x2).
+CREATE TABLE IF NOT EXISTS ing_holds (
+  client_id TEXT NOT NULL, ing_id INTEGER NOT NULL, qty INTEGER NOT NULL, expires_at INTEGER NOT NULL,
+  PRIMARY KEY (client_id, ing_id)
+);
 `);
 for (const [col, def] of [['daily', 'INTEGER'], ['reset_day', 'TEXT']]) {
   if (!db.prepare('PRAGMA table_info(ingredients)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE ingredients ADD COLUMN ${col} ${def}`);
@@ -124,7 +129,25 @@ const setSetting = (k, v) => db.prepare('INSERT INTO settings (key, value) VALUE
 const BUSY_EXTRA = { 0: 0, 1: 10, 2: 20 };
 // Bumped on every back-office change; with the date it tells guest pages when to reload the menu (also at midnight for specials / weekdays).
 let menuVer = Date.now();
-const busyInfo = () => { const level = Number(getSetting('busy_level', 0)) || 0; return { level, extra: BUSY_EXTRA[level] || 0 }; };
+// Automatic kitchen status: count the dishes ordered in the last `window` minutes (a table usually stays about that long,
+// so this is roughly what the kitchen is still working on). From at1 dishes it is "busy", from at2 "very busy".
+const BUSY_AUTO_DEFAULT = { on: false, window: 25, at1: 15, at2: 30 };
+const busyAuto = () => ({ ...BUSY_AUTO_DEFAULT, ...(getSetting('busyAuto', null) || {}) });
+let loadCache = { at: 0, key: '', n: 0 };
+function recentDishes(windowMin) {
+  const now = Date.now(), key = String(windowMin);
+  if (loadCache.key === key && now - loadCache.at < 5000) return loadCache.n;
+  let n = 0;
+  for (const o of db.prepare("SELECT items FROM orders WHERE created_at > ? AND status != 'void'").all(now - windowMin * 60e3)) for (const l of parseJSON(o.items, [])) n += Number(l.qty) || 0;
+  loadCache = { at: now, key, n };
+  return n;
+}
+function busyInfo() {
+  const a = busyAuto();
+  if (!a.on) { const level = Number(getSetting('busy_level', 0)) || 0; return { level, extra: BUSY_EXTRA[level] || 0, auto: false }; }
+  const load = recentDishes(a.window), level = load >= a.at2 ? 2 : load >= a.at1 ? 1 : 0;
+  return { level, extra: BUSY_EXTRA[level], auto: true, load, window: a.window };
+}
 
 const newToken = () => crypto.randomBytes(9).toString('base64url'); // 12 chars, unguessable
 
@@ -234,41 +257,56 @@ const today = () => dayOf(Date.now());
 // Sold out = marked "until further notice", or "today only" for today's date, or limited stock used up.
 const isSoldOut = (it) => !!it.sold_out || it.sold_out_day === today() || (stockOf(it) ?? 1) <= 0;
 const HOLD_MS = 5 * 60e3; // a cart reservation lasts 5 minutes after the guest's phone last checked in
-// What a dish needs: [{ id, name, stock, per }] for each ingredient it uses.
+// Legacy: what a dish needs at dish level [{ id, stock, per }] (also used for orders placed before choice-linked ingredients).
 const ingOf = (itemId) => db.prepare('SELECT g.id, g.name, g.stock, MAX(1, ii.qty) AS per FROM item_ingredients ii JOIN ingredients g ON g.id = ii.ing_id WHERE ii.item_id = ? ORDER BY g.sort, g.id').all(itemId);
-// How much of an ingredient other guests are holding in their carts right now.
-function ingHeldByOthers(ingId, clientId) {
-  return db.prepare('SELECT COALESCE(SUM(h.qty * MAX(1, ii.qty)), 0) AS n FROM holds h JOIN item_ingredients ii ON ii.item_id = h.item_id WHERE ii.ing_id = ? AND h.client_id != ? AND h.expires_at > ?')
-    .get(ingId, clientId || '', Date.now()).n;
-}
+const dishIngs = (itemId) => db.prepare('SELECT ing_id, MAX(1, qty) AS per FROM item_ingredients WHERE item_id = ?').all(itemId);
+// Counted ingredients right now: Map id -> amount left (ingredients without a count are not in it).
+const ingStock = () => new Map(db.prepare('SELECT id, stock FROM ingredients WHERE stock IS NOT NULL').all().map((g) => [g.id, g.stock]));
+// Ingredients other guests hold in their carts: Map id -> amount.
+const ingHeldByOthers = (clientId) => new Map(db.prepare('SELECT ing_id, SUM(qty) AS n FROM ing_holds WHERE client_id != ? AND expires_at > ? GROUP BY ing_id').all(clientId || '', Date.now()).map((r) => [r.ing_id, r.n]));
 function heldByOthers(itemId, clientId) { return db.prepare('SELECT COALESCE(SUM(qty), 0) AS n FROM holds WHERE item_id = ? AND client_id != ? AND expires_at > ?').get(itemId, clientId || '', Date.now()).n; }
-function heldBySelf(itemId, clientId) { return db.prepare('SELECT COALESCE(SUM(qty), 0) AS n FROM holds WHERE item_id = ? AND client_id = ?').get(itemId, clientId).n; }
-// How much of an ingredient this guest's own cart uses for its other dishes (e.g. curry for a second curry dish).
-function ingHeldBySelfOther(ingId, clientId, itemId) {
-  return db.prepare('SELECT COALESCE(SUM(h.qty * MAX(1, ii.qty)), 0) AS n FROM holds h JOIN item_ingredients ii ON ii.item_id = h.item_id WHERE ii.ing_id = ? AND h.client_id = ? AND h.item_id != ? AND h.expires_at > ?')
-    .get(ingId, clientId, itemId, Date.now()).n;
+// What this guest may still use: count minus other guests' carts.
+function ingLeftFor(clientId, total = ingStock()) {
+  const left = new Map(total);
+  for (const [k, v] of ingHeldByOthers(clientId)) if (left.has(k)) left.set(k, Math.max(0, left.get(k) - v));
+  return left;
 }
-// Portions of a dish left: its own limit and every ingredient it needs, whichever runs out first. null = no limit.
-// clientId undefined = count what sits in carts as still available; ownOther = also count this guest's other dishes
-// that use the same ingredients (not this dish itself: the phone subtracts its own cart for that).
-function portionsLeft(it, clientId, ownOther = false) {
-  let n = it.stock == null ? null : Math.max(0, it.stock - (clientId === undefined ? 0 : heldByOthers(it.id, clientId)));
-  for (const g of ingOf(it.id)) {
-    if (g.stock == null) continue;
-    const used = clientId === undefined ? 0 : ingHeldByOthers(g.id, clientId) + (ownOther ? ingHeldBySelfOther(g.id, clientId, it.id) : 0);
-    const k = Math.floor(Math.max(0, g.stock - used) / g.per);
-    n = n == null ? k : Math.min(n, k);
+const pickedIds = (chosen, g) => { let ids = chosen && typeof chosen === 'object' ? chosen[g.id] : null; ids = Array.isArray(ids) ? ids : ids == null ? [] : [ids]; return [...new Set(ids.map(String))]; };
+// What ONE portion takes from the ingredients, with these choices: the dish's own ingredients, plus the ingredient
+// linked to each picked choice (Chicken -> chicken, Fish -> fish), all times a choice like "Meat" (x 2). Map id -> amount.
+function useOf(it, chosen, groups = itemOptions(it), base = dishIngs(it.id)) {
+  const use = new Map(); let mult = 1;
+  for (const r of base) use.set(r.ing_id, (use.get(r.ing_id) || 0) + r.per);
+  for (const g of groups) for (const cid of pickedIds(chosen, g)) {
+    const c = g.choices.find((x) => String(x.id) === cid); if (!c) continue;
+    if (c.ing) use.set(Number(c.ing), (use.get(Number(c.ing)) || 0) + (c.use || 1));
+    if (c.x > 1) mult *= c.x;
   }
+  if (mult > 1) for (const [k, v] of use) use.set(k, v * mult);
+  return use;
+}
+// Portions that fit: the dish's own limit (ownLeft, null = none) and each counted ingredient in `left`.
+function fitCount(use, ownLeft, left) {
+  let n = ownLeft == null ? Infinity : Math.max(0, ownLeft);
+  for (const [k, v] of use) if (left.has(k)) n = Math.min(n, Math.floor(Math.max(0, left.get(k)) / v));
   return n;
 }
-const stockOf = (it) => portionsLeft(it, undefined);
-// One guest's view of a dish: portions left in total, how many of those sit in other guests' carts (held),
-// and how many this guest's own cart already uses through other dishes sharing an ingredient (mine).
-function stockView(it, clientId) {
-  const total = stockOf(it); if (total == null) return { stock: null, held: 0, mine: 0 };
-  const others = portionsLeft(it, clientId) ?? total, withMine = portionsLeft(it, clientId, true) ?? others;
-  return { stock: total, held: Math.max(0, total - others), mine: Math.max(0, others - withMine) };
+// Every combination of the single-pick groups whose choices change ingredients (Chicken/Fish, Rice/Meat).
+function choiceCombos(groups) {
+  let combos = [{}];
+  for (const g of groups.filter((x) => x.type === 'single' && x.choices.some((c) => c.ing || c.x > 1))) {
+    const opts = g.choices.map((c) => [String(c.id)]); if (!g.required) opts.push([]);
+    combos = combos.flatMap((cmb) => opts.map((o) => ({ ...cmb, [g.id]: o }))).slice(0, 256);
+  }
+  return combos;
 }
+// Most portions any choice combination allows (0 = every choice is used up). null = no limit at all.
+function bestPortions(it, ownLeft, left, groups = itemOptions(it), base = dishIngs(it.id)) {
+  let best = 0;
+  for (const cmb of choiceCombos(groups)) { best = Math.max(best, fitCount(useOf(it, cmb, groups, base), ownLeft, left)); if (best === Infinity) break; }
+  return best === Infinity ? null : best;
+}
+const stockOf = (it) => bestPortions(it, it.stock, ingStock());
 // An ingredient count is for the day it was typed in: from the next day (shop time zone) it goes back to no limit.
 function dailyReset() {
   const d = today();
@@ -276,22 +314,29 @@ function dailyReset() {
   db.prepare('UPDATE ingredients SET reset_day = ? WHERE reset_day IS NULL').run(d); // counts typed before this rule last until tonight
   db.prepare('UPDATE ingredients SET stock = NULL WHERE stock IS NOT NULL AND reset_day != ?').run(d);
 }
-// take portions off a dish's own limit and off every ingredient it uses (negative delta), or give them back
-function changeStock(itemId, delta) {
-  db.prepare('UPDATE items SET stock = MAX(0, stock + ?) WHERE stock IS NOT NULL AND id = ?').run(delta, itemId);
-  for (const g of ingOf(itemId)) db.prepare('UPDATE ingredients SET stock = MAX(0, stock + ?) WHERE stock IS NOT NULL AND id = ?').run(delta * g.per, g.id);
+// Take an order line's portions off the dish's own limit and the ingredients it used (sign -1), or give them back (+1).
+function changeLineStock(l, sign) {
+  db.prepare('UPDATE items SET stock = MAX(0, stock + ?) WHERE stock IS NOT NULL AND id = ?').run(sign * l.qty, l.itemId);
+  const ings = l.ings ? Object.entries(l.ings).map(([id, per]) => ({ id: Number(id), per })) : ingOf(l.itemId); // older orders: dish-level only
+  for (const g of ings) db.prepare('UPDATE ingredients SET stock = MAX(0, stock + ?) WHERE stock IS NOT NULL AND id = ?').run(sign * l.qty * g.per, g.id);
 }
 const setStock = (itemId, st) => db.prepare('UPDATE items SET stock = ? WHERE id = ?').run(st, itemId);
-// Live availability of limited / sold-out dishes for one guest: { itemId: { soldOut, stock, held } }
+// Live availability for one guest: { itemId: { soldOut, stock, own }, _ing: { left, total } } (dishes not listed are normal).
+// stock = most portions possible (before carts); own = the dish's own limit left for this guest; _ing.left = ingredient
+// amounts this guest may still use (count minus other guests' carts). The phone works out its own cart from these.
 // Carts are per phone AND per table: one browser open on two tables counts as two guests.
 const holderOf = (clientId, seat) => seat ? `${clientId}@${seat.sess.id}` : clientId;
 function availability(clientId) {
-  const out = {};
-  for (const it of db.prepare('SELECT id, sold_out, sold_out_day, stock FROM items WHERE listed = 1').all()) {
-    const v = stockView(it, clientId);
-    if (v.stock == null && !isSoldOut(it)) continue;
-    out[it.id] = { soldOut: isSoldOut(it), ...v };
+  const total = ingStock(), left = ingLeftFor(clientId, total), tpl = templates(), out = {};
+  for (const it of db.prepare('SELECT * FROM items WHERE listed = 1').all()) {
+    const manual = !!it.sold_out || it.sold_out_day === today();
+    const groups = itemOptions(it, tpl), base = dishIngs(it.id);
+    const limited = it.stock != null || base.some((r) => total.has(r.ing_id)) || groups.some((g) => g.choices.some((c) => c.ing && total.has(Number(c.ing))));
+    if (!limited && !manual) continue;
+    const stock = limited ? bestPortions(it, it.stock, total, groups, base) : null;
+    out[it.id] = { soldOut: manual || stock === 0, stock, held: 0, mine: 0, own: it.stock == null ? null : Math.max(0, it.stock - heldByOthers(it.id, clientId)), ownTotal: it.stock };
   }
+  out._ing = { left: Object.fromEntries(left), total: Object.fromEntries(total) };
   return out;
 }
 // Weekday in the shop's time zone (0 = Sunday). Dishes with set days only appear on those days.
@@ -323,7 +368,7 @@ function itemOptions(it, tpl = templates()) {
   const shared = parseJSON(it.option_groups, []).map((id) => tpl.get(Number(id))).filter(Boolean).map(tplGroup).filter((g) => g.choices.length);
   return [...shared, ...parseJSON(it.options, [])];
 }
-function loadMenu(clientId) {
+function loadMenu() {
   const cats = db.prepare('SELECT * FROM categories ORDER BY sort, id').all();
   const hideSold = getSetting('hideSoldOut', false) === true;
   const items = db.prepare('SELECT * FROM items WHERE listed = 1 ORDER BY sort, id').all().filter((i) => onToday(i) && !(hideSold && isSoldOut(i)));
@@ -333,7 +378,7 @@ function loadMenu(clientId) {
     items: items.filter((i) => i.category_id === c.id).map((i) => ({
       id: i.id, name: parseJSON(i.name, {}), description: parseJSON(i.description, {}),
       price: i.price, image: i.image, soldOut: isSoldOut(i), options: itemOptions(i, tpl), cookMinutes: i.cook_minutes || 15,
-      featured: specialNow(i), days: parseJSON(i.days, null), discount: discountOf(i), ...stockView(i, clientId),
+      featured: specialNow(i), days: parseJSON(i.days, null), discount: discountOf(i), use: Object.fromEntries(dishIngs(i.id).map((r) => [r.ing_id, r.per])),
     })),
   })).filter((c) => c.items.length);
 }
@@ -363,7 +408,8 @@ function priceLine(line, itemsById) {
   const note = String(line.note || '').trim().slice(0, 120);
   const disc = discountOf(it), full = unit;
   if (disc) unit = Math.round(full * (100 - disc) / 1000) * 10; // nearest 10 sen
-  return { itemId: it.id, name: parseJSON(it.name, {}), qty, unit, ...(disc ? { discount: disc, full } : {}), options: picked, note, takeaway: line.takeaway === true, cookMinutes: it.cook_minutes || 15 };
+  const ings = Object.fromEntries(useOf(it, chosen, groups)); // per portion, so voiding gives back exactly what was taken
+  return { itemId: it.id, name: parseJSON(it.name, {}), qty, unit, ...(disc ? { discount: disc, full } : {}), options: picked, note, takeaway: line.takeaway === true, cookMinutes: it.cook_minutes || 15, ings };
 }
 
 // ---------- static files ----------
@@ -420,19 +466,25 @@ async function handle(req, res) {
     const seat = seatFromKey(body?.seat);
     const rawId = String(body?.clientId || '');
     if (!seat || !/^[\w-]{10,64}$/.test(rawId)) return send(res, 410, { error: 'SEAT_CLOSED' });
-    const clientId = holderOf(rawId, seat);
-    const want = new Map();
-    for (const h of Array.isArray(body.holds) ? body.holds.slice(0, 60) : []) want.set(Number(h.itemId), (want.get(Number(h.itemId)) || 0) + Math.max(0, Math.floor(Number(h.qty) || 0)));
-    db.prepare('DELETE FROM holds WHERE client_id = ? OR expires_at < ?').run(clientId, Date.now());
-    const granted = {};
-    for (const [itemId, qty] of want) {
-      const it = db.prepare('SELECT id, stock FROM items WHERE id = ?').get(itemId);
-      if (!it || !qty) continue;
-      const left = portionsLeft(it, clientId, true); if (left == null) continue; // counts this cart's other dishes already reserved above
-      const g = Math.min(qty, Math.max(0, left - heldBySelf(itemId, clientId)));
-      granted[itemId] = g;
-      if (g) db.prepare('INSERT INTO holds (client_id, item_id, qty, expires_at) VALUES (?, ?, ?, ?)').run(clientId, itemId, g, Date.now() + HOLD_MS);
+    const clientId = holderOf(rawId, seat), now = Date.now();
+    db.prepare('DELETE FROM holds WHERE client_id = ? OR expires_at < ?').run(clientId, now);
+    db.prepare('DELETE FROM ing_holds WHERE client_id = ? OR expires_at < ?').run(clientId, now);
+    // Reserve line by line (each line knows its choices): granted[i] = portions of line i this cart may keep.
+    const left = ingLeftFor(clientId), ownUsed = new Map(), ingUsed = new Map(), granted = [];
+    for (const h of Array.isArray(body.holds) ? body.holds.slice(0, 60) : []) {
+      const qty = Math.max(0, Math.min(50, Math.floor(Number(h?.qty) || 0)));
+      const it = db.prepare('SELECT * FROM items WHERE id = ?').get(Number(h?.itemId));
+      if (!it || !qty) { granted.push(qty); continue; }
+      const use = useOf(it, h.options);
+      const own = it.stock == null ? null : it.stock - heldByOthers(it.id, clientId) - (ownUsed.get(it.id) || 0);
+      const mine = new Map(); for (const [k] of use) if (left.has(k)) mine.set(k, left.get(k) - (ingUsed.get(k) || 0));
+      const g = Math.min(qty, fitCount(use, own, mine));
+      granted.push(g);
+      if (it.stock != null) ownUsed.set(it.id, (ownUsed.get(it.id) || 0) + g);
+      for (const [k, v] of use) if (left.has(k)) ingUsed.set(k, (ingUsed.get(k) || 0) + v * g);
     }
+    for (const [itemId, q] of ownUsed) if (q) db.prepare('INSERT INTO holds (client_id, item_id, qty, expires_at) VALUES (?, ?, ?, ?)').run(clientId, itemId, q, now + HOLD_MS);
+    for (const [ingId, q] of ingUsed) if (q) db.prepare('INSERT INTO ing_holds (client_id, ing_id, qty, expires_at) VALUES (?, ?, ?, ?)').run(clientId, ingId, q, now + HOLD_MS);
     return send(res, 200, { granted, avail: availability(clientId) });
   }
   // Guest asks for help: "call" (reason) or "remind" (dishes that have not arrived yet).
@@ -470,7 +522,7 @@ async function handle(req, res) {
   if (DEMO && req.method === 'GET' && p === '/api/demo') {
     return send(res, 200, { tables: db.prepare('SELECT name, token FROM tables WHERE active = 1 ORDER BY sort, id').all(), pin: STAFF_PIN, adminPin: ADMIN_PIN });
   }
-  if (p === '/api/menu' && req.method === 'GET') { const k = url.searchParams.get('key'); return send(res, 200, { categories: loadMenu(holderOf(url.searchParams.get('clientId') || '', k ? seatFromKey(k) : null)) }); }
+  if (p === '/api/menu' && req.method === 'GET') { const k = url.searchParams.get('key'); const holder = holderOf(url.searchParams.get('clientId') || '', k ? seatFromKey(k) : null); return send(res, 200, { categories: loadMenu(), avail: availability(holder) }); }
 
   if (p === '/api/orders' && req.method === 'POST') {
     if (limited('o:' + ip, 20, 10 * 60e3)) return send(res, 429, { error: 'TOO_MANY' });
@@ -487,19 +539,23 @@ async function handle(req, res) {
     catch (e) { return send(res, 409, { error: e.message, itemName: e.itemName }); }
     // Limited dishes: this order may use what is left minus what other guests currently hold in their carts.
     const perItem = new Map(); lines.forEach((l) => perItem.set(l.itemId, (perItem.get(l.itemId) || 0) + l.qty));
-    // Own limits first, then the shared ingredients: dishes using the same ingredient are counted together.
-    const needIng = new Map();
     for (const [itemId, qty] of perItem) {
       const it = itemsById.get(itemId);
       if (it.stock != null) { const left = Math.max(0, it.stock - heldByOthers(itemId, holder));
         if (qty > left) return send(res, 409, { error: 'STOCK', itemName: parseJSON(it.name, {}), left }); }
-      for (const g of ingOf(itemId)) if (g.stock != null) { const e = needIng.get(g.id) || { need: 0, g, itemId, per: g.per }; e.need += qty * g.per; needIng.set(g.id, e); }
+    }
+    // Then the counted ingredients, added up over all lines (two fish dishes draw from the same fish).
+    const ingLeft = ingLeftFor(holder), needIng = new Map();
+    for (const l of lines) for (const [k, per] of Object.entries(l.ings)) {
+      if (!ingLeft.has(Number(k))) continue;
+      const e = needIng.get(Number(k)) || { need: 0, l, per }; e.need += l.qty * per; needIng.set(Number(k), e);
     }
     for (const [ingId, e] of needIng) {
-      const left = Math.max(0, e.g.stock - ingHeldByOthers(ingId, holder));
-      if (e.need > left) return send(res, 409, { error: 'STOCK', itemName: parseJSON(itemsById.get(e.itemId).name, {}), left: Math.floor(left / e.per) });
+      const left = ingLeft.get(ingId);
+      if (e.need > left) return send(res, 409, { error: 'STOCK', itemName: e.l.name, left: Math.floor(Math.max(0, left - (e.need - e.l.qty * e.per)) / e.per) });
     }
-    for (const [itemId, qty] of perItem) changeStock(itemId, -qty);
+    for (const l of lines) changeLineStock(l, -1);
+    db.prepare('DELETE FROM ing_holds WHERE client_id = ?').run(holder);
     db.prepare('DELETE FROM holds WHERE client_id = ?').run(holder);
     const total = lines.reduce((s, l) => s + l.unit * l.qty, 0);
     const now = Date.now(); const day = dayOf(now);
@@ -552,9 +608,10 @@ async function handle(req, res) {
     }
     if (p === '/api/staff/busy' && req.method === 'POST') {
       const body = await readBody(req).catch(() => null);
+      if (body?.auto === true) { setSetting('busyAuto', { ...busyAuto(), on: true }); return send(res, 200, { busy: busyInfo() }); }
       const level = Number(body?.level);
       if (![0, 1, 2].includes(level)) return send(res, 400, { error: 'BAD_LEVEL' });
-      setSetting('busy_level', level);
+      setSetting('busy_level', level); setSetting('busyAuto', { ...busyAuto(), on: false }); // a level picked by hand turns automatic off
       return send(res, 200, { busy: busyInfo() });
     }
     if (p === '/api/staff/history' && req.method === 'GET') {
@@ -567,7 +624,7 @@ async function handle(req, res) {
       const prev = db.prepare('SELECT status, items FROM orders WHERE id = ?').get(Number(m[1]));
       if (prev && (prev.status === 'void') !== (status === 'void')) { // voiding gives limited portions back; restoring takes them again
         const sign = status === 'void' ? 1 : -1;
-        for (const l of parseJSON(prev.items, [])) changeStock(l.itemId, sign * l.qty);
+        for (const l of parseJSON(prev.items, [])) changeLineStock(l, sign);
       }
       db.prepare('UPDATE orders SET status = ?, done_at = ? WHERE id = ?').run(status, status === 'new' ? null : Date.now(), Number(m[1]));
       return send(res, 200, { ok: true });
@@ -621,6 +678,9 @@ function cleanOptions(groups) {
     id: /^[\w-]{1,24}$/.test(g?.id || '') ? g.id : slug(), name: clean3(g?.name), type: g?.type === 'multi' ? 'multi' : 'single', required: !!g?.required,
     choices: (Array.isArray(g?.choices) ? g.choices : []).slice(0, 20).map((c) => ({
       id: /^[\w-]{1,24}$/.test(c?.id || '') ? c.id : slug(), name: clean3(c?.name), ...(Number(c?.price) > 0 ? { price: Math.round(Number(c.price) * 100) / 100 } : {}),
+      // linked ingredient (ing) and how much one portion takes (use); x = this choice multiplies all ingredients (Meat = 2 portions)
+      ...(Number(c?.ing) > 0 ? { ing: Math.floor(Number(c.ing)), ...(Number(c?.use) > 1 ? { use: Math.min(99, Math.floor(Number(c.use))) } : {}) } : {}),
+      ...(Number(c?.x) > 1 ? { x: Math.min(5, Math.floor(Number(c.x))) } : {}),
     })).filter((c) => Object.keys(c.name).length),
   })).filter((g) => Object.keys(g.name).length && g.choices.length);
 }
@@ -703,7 +763,15 @@ async function adminApi(req, res, p, url) {
   if (p === '/api/admin/ingredients' && req.method === 'GET') {
     const rows = db.prepare('SELECT * FROM ingredients ORDER BY sort, id').all();
     const used = {}; for (const r of db.prepare('SELECT ing_id, COUNT(*) AS n FROM item_ingredients GROUP BY ing_id').all()) used[r.ing_id] = r.n;
-    return send(res, 200, { ingredients: rows.map((g) => ({ id: g.id, name: g.name, stock: g.stock, daily: g.daily, usedBy: used[g.id] || 0, held: ingHeldByOthers(g.id, '') })) });
+    // choices linked to an ingredient (Chicken -> chicken) count too: one per dish that offers them
+    const tpl = templates();
+    for (const it of db.prepare('SELECT id, options, option_groups FROM items').all()) {
+      const ids = new Set(itemOptions(it, tpl).flatMap((g) => g.choices.filter((c) => c.ing).map((c) => Number(c.ing))));
+      const own = new Set(db.prepare('SELECT ing_id FROM item_ingredients WHERE item_id = ?').all(it.id).map((r) => r.ing_id));
+      for (const id of ids) if (!own.has(id)) used[id] = (used[id] || 0) + 1;
+    }
+    const held = ingHeldByOthers('');
+    return send(res, 200, { ingredients: rows.map((g) => ({ id: g.id, name: g.name, stock: g.stock, daily: g.daily, usedBy: used[g.id] || 0, held: held.get(g.id) || 0 })) });
   }
   if ((p === '/api/admin/ingredients' && req.method === 'POST') || ((m = /^\/api\/admin\/ingredients\/(\d+)$/.exec(p)) && req.method === 'PUT')) {
     const num = (v) => v === null || v === '' || v === undefined ? null : Math.max(0, Math.min(99999, Math.floor(Number(v) || 0)));
@@ -824,8 +892,18 @@ async function adminApi(req, res, p, url) {
   if (p === '/api/admin/clear-orders' && req.method === 'POST') {
     if (body?.confirm !== 'CLEAR') return send(res, 400, { error: 'CONFIRM' });
     const n = db.prepare('SELECT COUNT(*) AS n FROM orders').get().n;
-    db.exec('DELETE FROM orders; DELETE FROM service_requests; DELETE FROM holds; DELETE FROM table_sessions;');
+    db.exec('DELETE FROM orders; DELETE FROM service_requests; DELETE FROM holds; DELETE FROM ing_holds; DELETE FROM table_sessions;');
     return send(res, 200, { cleared: n });
+  }
+  // automatic kitchen status: on/off, how many minutes to look back, from how many dishes it is busy / very busy
+  if (p === '/api/admin/busy-auto') {
+    if (req.method === 'POST') {
+      const a = busyAuto(), int = (v, lo, hi, d) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
+      const next = { on: 'on' in body ? !!body.on : a.on, window: int(body.window, 5, 120, a.window), at1: int(body.at1, 1, 500, a.at1), at2: int(body.at2, 1, 999, a.at2) };
+      if (next.at2 <= next.at1) next.at2 = next.at1 + 1;
+      setSetting('busyAuto', next);
+    }
+    return send(res, 200, { ...busyAuto(), busy: busyInfo() });
   }
   // shop name and logo (logo = transparent PNG with the shop name, shown on the guest menu and QR cards)
   if (p === '/api/admin/shop') {
