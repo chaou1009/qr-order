@@ -8,6 +8,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const zlib = require('node:zlib');
+const { spawn } = require('node:child_process');
 
 const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -932,6 +933,25 @@ async function adminApi(req, res, p, url) {
     return send(res, 200, { cleared: n });
   }
   // tables clear by themselves after N minutes without a new order or scan
+  // Version on this computer and the newest one on GitHub; "update now" starts the Windows update task right away.
+  if (p === '/api/admin/version' && req.method === 'GET') {
+    const current = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version;
+    let latest = null;
+    try {
+      const repo = process.env.UPDATE_REPO || 'chaou1009/qr-order', branch = process.env.UPDATE_BRANCH || 'main';
+      const r = await fetch(`https://raw.githubusercontent.com/${repo}/${branch}/package.json?t=${Date.now()}`, { signal: AbortSignal.timeout(8000) });
+      if (r.ok) latest = (await r.json()).version || null;
+    } catch {}
+    const newer = !!latest && latest.split('.').map(Number).some((n, i, a) => { const c = current.split('.').map(Number); for (let k = 0; k < a.length; k++) { if ((a[k] || 0) !== (c[k] || 0)) return (a[k] || 0) > (c[k] || 0); } return false; });
+    return send(res, 200, { current, latest, newer, canUpdate: process.platform === 'win32' });
+  }
+  if (p === '/api/admin/update-now' && req.method === 'POST') {
+    if (process.platform !== 'win32') return send(res, 400, { error: 'NOT_WINDOWS' });
+    // The task runs as SYSTEM, stops this server, installs, and starts it again (about a minute). Answer first.
+    send(res, 200, { ok: true });
+    setTimeout(() => { try { spawn('schtasks.exe', ['/Run', '/TN', 'QR Ordering Auto Update'], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); } catch {} }, 300);
+    return;
+  }
   if (p === '/api/admin/auto-close') {
     if (req.method === 'POST') { const v = Math.floor(Number(body.minutes)); if (!(v >= 5 && v <= 720)) return send(res, 400, { error: 'RANGE' }); setSetting('autoCloseMin', v); }
     return send(res, 200, { minutes: autoCloseMin() });
