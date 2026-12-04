@@ -88,7 +88,7 @@
   .stock-note { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 8px; padding: 3px 8px; align-self: flex-start; }
   .prep-note { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); align-self: flex-start; }
   .prep-note svg { width: 13px; height: 13px; }
-  .choice.off { opacity: .45; } .ch-left { display: block; font-size: 12px; font-weight: 700; color: var(--accent-ink); } .ch-left.out { color: var(--muted); }
+  .choice.off { opacity: .45; } #addBtn.dim { opacity: .5; } .ch-left:empty { display: none; } .ch-left { display: block; font-size: 12px; font-weight: 700; color: var(--accent-ink); } .ch-left.out { color: var(--muted); }
   .stock-note.out { color: var(--muted); background: var(--chip); }
   .item.soldout .stock-note { color: var(--muted); background: var(--chip); }
   .footer-space { background: var(--bg); text-align: center; color: var(--muted-2); font-size: 12px; padding: 24px 16px; }
@@ -112,6 +112,13 @@
   .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; max-width: 640px; margin: 0 auto; background: var(--surface); border-radius: 22px 22px 0 0;
     max-height: 92vh; max-height: 92dvh; display: flex; flex-direction: column; transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
   .sheet.show { transform: none; }
+  .msgbox { position: fixed; inset: 0; z-index: 90; display: none; place-items: center; padding: 20px; background: rgba(20,16,12,.5); }
+  .msgbox.show { display: grid; }
+  .msgbox .card { background: var(--surface); border-radius: 22px; padding: 22px 20px 16px; width: min(420px, 100%); box-shadow: 0 20px 60px rgba(0,0,0,.25); animation: msgpop .25s ease-out; }
+  .msgbox h3 { margin: 0 0 4px; font-size: 18px; } .msgbox .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+  .msgbox .txt { font-size: 17px; line-height: 1.45; padding: 12px 14px; background: var(--accent-soft); border-radius: 14px; margin-bottom: 8px; white-space: pre-wrap; }
+  .msgbox button { width: 100%; margin-top: 8px; }
+  @keyframes msgpop { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
   .sheet-body { overflow-y: auto; overscroll-behavior: contain; flex: 1; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 16px 8px; }
   .sheet-head h3 { margin: 0; font-size: 18px; }
@@ -311,6 +318,7 @@
 <div class="sheet" id="histSheet" role="dialog" aria-modal="true"></div>
 <div class="sheet" id="svcSheet" role="dialog" aria-modal="true"></div>
 <div class="success" id="success"></div>
+<div class="msgbox" id="msgBox" role="alertdialog" aria-modal="true"></div>
 <div class="lang-menu" id="langMenu"></div>
 <div class="toast" id="toast"></div>
 
@@ -331,7 +339,7 @@ const T = {
     noticeTxt: 'Order from your phone · pay at the counter', confirmClear: 'Remove all items from your cart?', dineIn: 'Dine in', takeaway: 'Take away', howServe: 'Dine in or take away?',
     voidNote: 'This order has been cancelled by our staff (wrong or duplicate order). It is not included in your bill.', cancelled: 'Cancelled', tabMine: 'My orders', tabTable: 'Whole table', stNew: 'Received', stDone: 'Confirmed', tableTotal: 'Table total',
     tableNote: 'Everything ordered at your table during this visit', closedT: 'Thank you for dining with us!', closedS: 'We hope to see you again soon. If you would like to order more, please scan the QR code on your table.',
-    specials: 'Today\'s Specials', specialsSub: 'Chef\'s picks for today', viewOrdersBtn: 'View orders', onlyLeft: 'Only {n} left', inCarts: '{n} in other guests\' carts', heldOut: 'Last portions in other guests\' carts', maxLeft: 'Sorry, only {n} left for this dish.', choiceOut: 'Sorry, this choice is not available right now. Please pick another one.', choiceErr: 'Sorry, a choice for {x} has just run out. Please pick another one.', stockErr: 'Sorry, only {n} portion(s) of {x} are available now. We have updated your cart.', reminded: 'Reminder sent', acked: 'Staff is on it', againIn: 'You can remind again in {m} min', cooldown: 'We received your reminder a moment ago. Thank you for your patience!', callStaff: 'Call a staff member', callTitle: 'How may we help you?', rWater: 'Water, please', rCutlery: 'Cutlery or tissues', rSauce: 'Extra sauce or chilli', rOther: 'Please come to our table',
+    specials: 'Today\'s Specials', specialsSub: 'Chef\'s picks for today', viewOrdersBtn: 'View orders', onlyLeft: 'Only {n} left', inCarts: '{n} in other guests\' carts', heldOut: 'Last portions in other guests\' carts', msgTitle: 'A message from our staff', msgSub: 'About your order {n}', msgOk: 'OK, got it', rp_cannot: 'Sorry, we are unable to do this request.', rp_asNormal: 'Sorry, we cannot do this request, so we will prepare it the usual way.', rp_soldOut: 'Sorry, one of your dishes has just sold out. Our staff will come over to explain.', rp_comeOver: 'Our staff will come over to check with you shortly.', rp_noted: 'Noted, we will prepare it as you asked.', maxLeft: 'Sorry, only {n} left for this dish.', choiceOut: 'Sorry, this choice is not available right now. Please pick another one.', notWithPick: 'Not enough for this combination', choiceErr: 'Sorry, a choice for {x} has just run out. Please pick another one.', stockErr: 'Sorry, only {n} portion(s) of {x} are available now. We have updated your cart.', reminded: 'Reminder sent', acked: 'Staff is on it', againIn: 'You can remind again in {m} min', cooldown: 'We received your reminder a moment ago. Thank you for your patience!', callStaff: 'Call a staff member', callTitle: 'How may we help you?', rWater: 'Water, please', rCutlery: 'Cutlery or tissues', rSauce: 'Extra sauce or chilli', rOther: 'Please come to our table',
     callSent: 'Thank you! A member of our team will be with you shortly.', notArrived: 'Remind staff: a dish has not arrived yet', callDone: 'Staff notified, coming shortly', remindTitle: 'Which dishes have not arrived yet?',
     remindSub: 'Please tick the dishes you are still waiting for, and we will let the kitchen know right away.', remindBtn: 'Let the kitchen know',
     remindSent: 'Sorry for the wait. We have let the kitchen know.', usually: 'Usually ready in about {m} min', prepTime: 'About {m} min', fromPrice: 'From {p}', noneOverdue: 'Your dishes are still within the usual preparation time. Thank you for your patience!',
@@ -350,7 +358,7 @@ const T = {
     noticeTxt: 'Pesan melalui telefon · bayar di kaunter', confirmClear: 'Buang semua item dari troli?', dineIn: 'Makan sini', takeaway: 'Bungkus', howServe: 'Makan sini atau bungkus?',
     voidNote: 'Pesanan ini telah dibatalkan oleh staf kami (pesanan salah atau berulang). Ia tidak termasuk dalam bil anda.', cancelled: 'Dibatalkan', tabMine: 'Pesanan saya', tabTable: 'Seluruh meja', stNew: 'Diterima', stDone: 'Disahkan', tableTotal: 'Jumlah meja',
     tableNote: 'Semua pesanan meja anda sepanjang kunjungan ini', closedT: 'Terima kasih kerana menjamu selera bersama kami!', closedS: 'Kami harap dapat berjumpa lagi. Jika ingin memesan lagi, sila imbas kod QR di meja anda.',
-    specials: 'Istimewa Hari Ini', specialsSub: 'Pilihan istimewa untuk hari ini', viewOrdersBtn: 'Lihat pesanan', onlyLeft: 'Tinggal {n} sahaja', inCarts: '{n} dalam troli pelanggan lain', heldOut: 'Bahagian terakhir dalam troli pelanggan lain', maxLeft: 'Maaf, hanya tinggal {n} untuk hidangan ini.', choiceOut: 'Maaf, pilihan ini tidak tersedia sekarang. Sila pilih yang lain.', choiceErr: 'Maaf, satu pilihan untuk {x} baru sahaja habis. Sila pilih yang lain.', stockErr: 'Maaf, hanya {n} bahagian {x} yang tersedia sekarang. Troli anda telah dikemas kini.', reminded: 'Peringatan dihantar', acked: 'Kakitangan sedang uruskan', againIn: 'Boleh ingatkan semula dalam {m} minit', cooldown: 'Kami baru sahaja menerima peringatan anda. Terima kasih atas kesabaran anda!', callStaff: 'Panggil pelayan', callTitle: 'Apa yang boleh kami bantu?', rWater: 'Air kosong, terima kasih', rCutlery: 'Sudu, garpu atau tisu', rSauce: 'Sos atau cili tambahan', rOther: 'Sila datang ke meja kami',
+    specials: 'Istimewa Hari Ini', specialsSub: 'Pilihan istimewa untuk hari ini', viewOrdersBtn: 'Lihat pesanan', onlyLeft: 'Tinggal {n} sahaja', inCarts: '{n} dalam troli pelanggan lain', heldOut: 'Bahagian terakhir dalam troli pelanggan lain', msgTitle: 'Mesej daripada kakitangan kami', msgSub: 'Tentang pesanan anda {n}', msgOk: 'Baik, faham', rp_cannot: 'Maaf, kami tidak dapat memenuhi permintaan ini.', rp_asNormal: 'Maaf, permintaan ini tidak dapat dibuat, jadi kami akan sediakan seperti biasa.', rp_soldOut: 'Maaf, salah satu hidangan anda baru sahaja habis. Kakitangan kami akan datang menerangkan.', rp_comeOver: 'Kakitangan kami akan datang sebentar lagi untuk menyemak dengan anda.', rp_noted: 'Baik, kami akan sediakan seperti yang anda minta.', maxLeft: 'Maaf, hanya tinggal {n} untuk hidangan ini.', choiceOut: 'Maaf, pilihan ini tidak tersedia sekarang. Sila pilih yang lain.', notWithPick: 'Tidak cukup untuk gabungan ini', choiceErr: 'Maaf, satu pilihan untuk {x} baru sahaja habis. Sila pilih yang lain.', stockErr: 'Maaf, hanya {n} bahagian {x} yang tersedia sekarang. Troli anda telah dikemas kini.', reminded: 'Peringatan dihantar', acked: 'Kakitangan sedang uruskan', againIn: 'Boleh ingatkan semula dalam {m} minit', cooldown: 'Kami baru sahaja menerima peringatan anda. Terima kasih atas kesabaran anda!', callStaff: 'Panggil pelayan', callTitle: 'Apa yang boleh kami bantu?', rWater: 'Air kosong, terima kasih', rCutlery: 'Sudu, garpu atau tisu', rSauce: 'Sos atau cili tambahan', rOther: 'Sila datang ke meja kami',
     callSent: 'Terima kasih! Kakitangan kami akan datang sebentar lagi.', notArrived: 'Ingatkan pelayan: hidangan belum sampai', callDone: 'Pelayan dimaklumkan, akan datang', remindTitle: 'Hidangan mana yang belum sampai?',
     remindSub: 'Sila tandakan hidangan yang masih ditunggu, dan kami akan memaklumkan dapur dengan segera.', remindBtn: 'Maklumkan dapur',
     remindSent: 'Maaf kerana membuat anda menunggu. Kami telah memaklumkan dapur.', usually: 'Biasanya siap dalam kira-kira {m} minit', prepTime: 'Kira-kira {m} minit', fromPrice: 'Dari {p}', noneOverdue: 'Hidangan anda masih dalam tempoh penyediaan biasa. Terima kasih atas kesabaran anda!',
@@ -369,7 +377,7 @@ const T = {
     noticeTxt: '手机点餐 · 柜台付款', confirmClear: '确定要移除购物车里的全部菜品吗？', dineIn: '堂食', takeaway: '外带', howServe: '请问堂食还是外带？',
     voidNote: '此单已由员工取消（错误单或重复下单），不计入您的账单。', cancelled: '已取消', tabMine: '我的订单', tabTable: '本桌订单', stNew: '已收到', stDone: '已确认', tableTotal: '本桌合计',
     tableNote: '本桌这次用餐的所有订单', closedT: '谢谢光临，欢迎再来！', closedS: '期待再次为您服务。如需再点餐，请重新扫描桌上的二维码。',
-    specials: '今日特别', specialsSub: '今天特别推荐，欢迎品尝', viewOrdersBtn: '查看订单', onlyLeft: '仅剩 {n} 份', inCarts: '{n} 份在其他客人的购物车中', heldOut: '最后几份已在其他客人的购物车中', maxLeft: '抱歉，这道菜只剩 {n} 份了。', choiceOut: '抱歉，这个选项暂时没有了，请选其他的。', choiceErr: '抱歉，{x} 的一个选项刚刚卖完了，请选其他的。', stockErr: '抱歉，{x} 目前只剩 {n} 份，已为您更新购物车。', reminded: '已提醒', acked: '员工已确认', againIn: '{m} 分钟后可再次提醒', cooldown: '我们刚收到您的提醒，感谢您的耐心等候！', callStaff: '请服务员过来', callTitle: '请问需要什么帮助？', rWater: '麻烦加水', rCutlery: '需要餐具或纸巾', rSauce: '需要酱料或辣椒', rOther: '请服务员过来一下',
+    specials: '今日特别', specialsSub: '今天特别推荐，欢迎品尝', viewOrdersBtn: '查看订单', onlyLeft: '仅剩 {n} 份', inCarts: '{n} 份在其他客人的购物车中', heldOut: '最后几份已在其他客人的购物车中', msgTitle: '店员给您的留言', msgSub: '关于您的订单 {n}', msgOk: '好的，知道了', rp_cannot: '抱歉，这个要求我们做不到。', rp_asNormal: '抱歉，这个要求做不到，我们会照平常的方式准备。', rp_soldOut: '抱歉，您点的其中一样刚好卖完了，店员会过来跟您说明。', rp_comeOver: '店员马上过来跟您确认。', rp_noted: '收到，我们会照您的要求准备。', maxLeft: '抱歉，这道菜只剩 {n} 份了。', choiceOut: '抱歉，这个选项暂时没有了，请选其他的。', notWithPick: '这个搭配份量不够', choiceErr: '抱歉，{x} 的一个选项刚刚卖完了，请选其他的。', stockErr: '抱歉，{x} 目前只剩 {n} 份，已为您更新购物车。', reminded: '已提醒', acked: '员工已确认', againIn: '{m} 分钟后可再次提醒', cooldown: '我们刚收到您的提醒，感谢您的耐心等候！', callStaff: '请服务员过来', callTitle: '请问需要什么帮助？', rWater: '麻烦加水', rCutlery: '需要餐具或纸巾', rSauce: '需要酱料或辣椒', rOther: '请服务员过来一下',
     callSent: '好的，服务员马上为您过来，谢谢！', notArrived: '提醒服务员：还有菜未上桌', callDone: '已通知服务员，马上过来', remindTitle: '请问哪些菜还没上桌？',
     remindSub: '请勾选还在等待的菜品，我们会马上通知厨房。', remindBtn: '通知厨房',
     remindSent: '抱歉让您久等了，我们已通知厨房。', usually: '一般约 {m} 分钟上桌', prepTime: '约 {m} 分钟', fromPrice: '{p} 起', noneOverdue: '您的菜品还在正常制作时间内，感谢您的耐心等候！',
@@ -601,13 +609,33 @@ function priceHTML(it) {
   return from ? t('fromPrice').replace('{p}', html) : html;
 }
 const discBadge = (it, cls = '') => it.discount && !it.soldOut ? `<span class="disc-badge ${cls}">-${it.discount}%</span>` : '';
-// A choice that takes a counted ingredient: how many are left (shown when 10 or fewer), or used up.
+// A choice's state with what the guest picked in the OTHER groups (e.g. Plate x2 picked -> Fish needs 2):
+// out = used up whatever else is picked; noFit = not enough together with the current picks; left = portions left (shown at 10 or fewer).
 function choiceState(it, g, c) {
-  if (!limited(it)) return { out: false, left: null };
-  const out = (c.ing || c.x > 1) && bestFit(it, { [g.id]: [c.id] }, detail.editKey) <= 0;
+  if (!limited(it)) return { out: false, noFit: false, left: null };
+  const others = {}; let mult = 1;
+  it.options.forEach((og) => { if (og.id === g.id) return; const ids = detail.options[og.id] || []; if (!ids.length) return; others[og.id] = ids;
+    ids.forEach((cid) => { const oc = og.choices.find((x) => x.id === cid); if (oc && oc.x > 1) mult *= oc.x; }); });
+  const touches = c.ing || c.x > 1 || Object.keys(it.use || {}).length;
+  const out = !!touches && bestFit(it, { [g.id]: [c.id] }, detail.editKey) <= 0;
+  const noFit = !out && !!touches && bestFit(it, { ...others, [g.id]: [c.id] }, detail.editKey) <= 0;
   let left = null;
-  if (c.ing && ingLeft[c.ing] != null) { left = Math.max(0, Math.floor((ingLeft[c.ing] - (cartUse(detail.editKey)[c.ing] || 0)) / (c.use || 1))); if (left > 10) left = null; }
-  return { out: !!out, left };
+  if (c.ing && ingLeft[c.ing] != null) { left = Math.max(0, Math.floor((ingLeft[c.ing] - (cartUse(detail.editKey)[c.ing] || 0)) / ((c.use || 1) * mult))); if (left > 10) left = null; }
+  return { out, noFit, left };
+}
+// Grey out choices that cannot be ordered with what is picked now; keep the guest's own picks tappable.
+function paintChoices() {
+  const it = detail.item, sh = $('itemSheet');
+  sh.querySelectorAll('.choice[data-c]').forEach((lab) => {
+    const g = it.options.find((x) => String(x.id) === lab.closest('.group').dataset.g), c = g && g.choices.find((x) => String(x.id) === lab.dataset.c); if (!c) return;
+    const st = choiceState(it, g, c), inp = lab.querySelector('input'), off = (st.out || st.noFit) && !inp.checked;
+    lab.classList.toggle('off', off); inp.disabled = off;
+    lab.querySelector('.ch-left').textContent = st.out ? t('soldOut') : st.noFit ? t('notWithPick') : st.left != null ? t('onlyLeft').replace('{n}', st.left) : '';
+    lab.querySelector('.ch-left').classList.toggle('out', st.out || st.noFit);
+  });
+  const max = detailMax();
+  if (detail.qty > max && max > 0) { detail.qty = max; sh.querySelector('.stepper span').textContent = max; sh.querySelector('[data-q="-1"]').disabled = max <= 1; $('addBtn').lastElementChild.textContent = rm(unitPrice(it, detail.options) * detail.qty); }
+  $('addBtn').classList.toggle('dim', !missingGroups().length && max <= 0);
 }
 const detailMax = () => limited(detail.item) ? bestFit(detail.item, detail.options, detail.editKey) : 50;
 function missingGroups() { return detail.item.options.filter((g) => g.required && !(detail.options[g.id] || []).length); }
@@ -618,9 +646,8 @@ function renderItem() {
     const req = g.required ? `<span class="badge req${sel.length ? ' ok' : ''}">${sel.length ? '✓ ' : ''}${esc(t('required'))}</span>` : `<span class="badge">${esc(t('optional'))}</span>`;
     return `<div class="group" data-g="${esc(g.id)}"><div class="group-head"><div><b>${esc(L(g.name))}</b>
         <div style="font-size:13px;color:var(--muted)">${esc(t(g.type === 'single' ? 'pickOne' : 'pickAny'))}</div></div>${req}</div>
-      ${g.choices.map((c) => { const st = choiceState(it, g, c), off = st.out && !sel.includes(c.id);
-        return `<label class="choice${off ? ' off' : ''}"><input type="${g.type === 'single' ? 'radio' : 'checkbox'}" name="g-${esc(g.id)}" value="${esc(c.id)}" ${sel.includes(c.id) ? 'checked' : ''} ${off ? 'disabled' : ''}>
-        <span class="mark${g.type === 'single' ? '' : ' box'}"></span><span class="txt">${esc(L(c.name))}${st.out ? `<small class="ch-left out">${esc(t('soldOut'))}</small>` : st.left != null ? `<small class="ch-left">${esc(t('onlyLeft').replace('{n}', st.left))}</small>` : ''}</span>${c.price ? `<em>+${rm(Math.round(c.price * 100))}</em>` : ''}</label>`; }).join('')}</div>`;
+      ${g.choices.map((c) => `<label class="choice" data-c="${esc(c.id)}"><input type="${g.type === 'single' ? 'radio' : 'checkbox'}" name="g-${esc(g.id)}" value="${esc(c.id)}" ${sel.includes(c.id) ? 'checked' : ''}>
+        <span class="mark${g.type === 'single' ? '' : ' box'}"></span><span class="txt">${esc(L(c.name))}<small class="ch-left"></small></span>${c.price ? `<em>+${rm(Math.round(c.price * 100))}</em>` : ''}</label>`).join('')}</div>`;
   }).join('');
   const total = unitPrice(it, detail.options) * detail.qty;
   $('itemSheet').innerHTML = `
@@ -661,6 +688,7 @@ function renderItem() {
     if (Number(b.dataset.q) > 0 && detail.qty >= max) return toast(leftMsg(max));
     detail.qty = Math.max(1, Math.min(max, detail.qty + Number(b.dataset.q))); refreshItemFoot(); });
   $('addBtn').onclick = addDetailToCart;
+  paintChoices();
 }
 function refreshItemFoot() {
   const sh = $('itemSheet');
@@ -669,6 +697,7 @@ function refreshItemFoot() {
   $('addBtn').lastElementChild.textContent = rm(unitPrice(detail.item, detail.options) * detail.qty);
   sh.querySelectorAll('.group').forEach((gEl) => { const g = detail.item.options.find((x) => String(x.id) === gEl.dataset.g);
     if (g.required) { const ok = (detail.options[g.id] || []).length > 0; const b = gEl.querySelector('.badge'); b.classList.toggle('ok', ok); b.textContent = (ok ? '✓ ' : '') + t('required'); } });
+  paintChoices();
 }
 function addDetailToCart() {
   const miss = missingGroups();
@@ -1015,10 +1044,34 @@ async function checkSeat() {
     if (r.menuVer && menuVer && r.menuVer !== menuVer) refreshFromShop(); // back office changed something
     menuVer = r.menuVer || menuVer;
     applyAvail(r.avail);
+    showStaffMsgs(r.msgs);
     return true;
   } catch (e) { if (e.status === 410) { showClosed(); return false; } }
 }
 setInterval(() => { if (document.visibilityState === 'visible') checkSeat(); }, 3000); // light request: busy notice + table-cleared check
+
+// ---------------- replies from our staff about an order ----------------
+let audioCtx = null;
+// Phones only allow sound after the guest has touched the page once: get the sound ready on the first tap.
+addEventListener('pointerdown', () => { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch {} }, { passive: true });
+function chime() {
+  try { navigator.vibrate?.([120, 80, 120]); } catch {}
+  if (!audioCtx) return;
+  [880, 1320].forEach((f, i) => { const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t0 = audioCtx.currentTime + i * 0.18;
+    o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5);
+    o.connect(g).connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.55); });
+}
+let msgShown = '';
+function showStaffMsgs(msgs) {
+  if (!msgs || !msgs.length) return;
+  const sig = msgs.map((m) => m.id).join(','); if (sig === msgShown) return; msgShown = sig;
+  const box = $('msgBox');
+  box.innerHTML = `<div class="card"><h3>${esc(t('msgTitle'))}</h3><div class="sub">${esc(t('msgSub').replace('{n}', msgs.map((m) => '#' + m.seq).filter((x, i, a) => a.indexOf(x) === i).join(', ')))}</div>
+    ${msgs.map((m) => `<div class="txt">${esc(m.k ? t('rp_' + m.k) : m.t)}</div>`).join('')}<button class="primary" id="msgOk"><span style="flex:1;text-align:center">${esc(t('msgOk'))}</span></button></div>`;
+  box.classList.add('show'); chime();
+  $('msgOk').onclick = async () => { box.classList.remove('show');
+    try { await api('/api/msgs/seen', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ seat: seat.key, clientId, ids: msgs.map((m) => m.id) }) }); } catch {} };
+}
 
 // ---------------- misc ----------------
 let toastTimer;
