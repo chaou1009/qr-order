@@ -76,7 +76,7 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_orders_session ON orders(session_id)');
 if (!db.prepare('PRAGMA table_info(items)').all().some((c) => c.name === 'cook_minutes')) {
   db.exec('ALTER TABLE items ADD COLUMN cook_minutes INTEGER NOT NULL DEFAULT 15'); // usual time until served
 }
-for (const [col, def] of [['sold_out_day', 'TEXT'], ['stock', 'INTEGER'], ['featured', 'INTEGER NOT NULL DEFAULT 0'], ['featured_day', 'TEXT'], ['featured_days', 'TEXT'], ['auto_special', 'INTEGER NOT NULL DEFAULT 1'], ['days', 'TEXT'], ['option_groups', "TEXT NOT NULL DEFAULT '[]'"], ['stock_pool', 'TEXT'], ['discount', 'INTEGER NOT NULL DEFAULT 0'], ['discount_until', 'TEXT']]) {
+for (const [col, def] of [['sold_out_day', 'TEXT'], ['stock', 'INTEGER'], ['featured', 'INTEGER NOT NULL DEFAULT 0'], ['featured_day', 'TEXT'], ['featured_days', 'TEXT'], ['auto_special', 'INTEGER NOT NULL DEFAULT 1'], ['days', 'TEXT'], ['option_groups', "TEXT NOT NULL DEFAULT '[]'"], ['stock_pool', 'TEXT'], ['discount', 'INTEGER NOT NULL DEFAULT 0'], ['discount_until', 'TEXT'], ['stock_day', 'TEXT']]) {
   if (!db.prepare('PRAGMA table_info(items)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE items ADD COLUMN ${col} ${def}`);
 }
 db.exec(`
@@ -86,6 +86,11 @@ CREATE TABLE IF NOT EXISTS holds (
   PRIMARY KEY (client_id, item_id)
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+-- Staff replies to a guest about one order (e.g. "Sorry, we cannot do half dine-in half take-away").
+CREATE TABLE IF NOT EXISTS staff_msgs (
+  id INTEGER PRIMARY KEY, order_id INTEGER NOT NULL, session_id INTEGER NOT NULL, client_id TEXT NOT NULL,
+  text TEXT NOT NULL, created_at INTEGER NOT NULL, seen_at INTEGER
+);
 CREATE TABLE IF NOT EXISTS service_requests (
   id INTEGER PRIMARY KEY, session_id INTEGER NOT NULL, table_id INTEGER NOT NULL, table_name TEXT NOT NULL,
   type TEXT NOT NULL, detail TEXT NOT NULL, created_at INTEGER NOT NULL, handled_at INTEGER
@@ -228,14 +233,16 @@ function remindersFor(sessionId) {
 // Scanning a table's QR opens (or joins) that table's current session and gives the phone a "seat key".
 // The seat key stops working once staff clears the table, so a guest who has left cannot keep ordering
 // from the old browser tab or history — they would need to scan the physical QR code again.
-const staleBefore = () => Date.now() - AUTO_CLOSE_HOURS * 3600e3;
+// Tables close by themselves after this many minutes without a new order or scan (back office setting; default from config.ini).
+const autoCloseMin = () => { const v = Number(getSetting('autoCloseMin', 0)); return v >= 5 ? v : AUTO_CLOSE_HOURS * 60; };
+const staleBefore = () => Date.now() - autoCloseMin() * 60e3;
 function openSessionFor(tableId) {
   const cur = db.prepare('SELECT * FROM table_sessions WHERE table_id = ? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(tableId);
   if (cur && cur.last_activity >= staleBefore()) {
     db.prepare('UPDATE table_sessions SET last_activity = ? WHERE id = ?').run(Date.now(), cur.id); // a fresh scan = guests still here
     return cur;
   }
-  if (cur) db.prepare("UPDATE table_sessions SET closed_at = ?, closed_by = 'auto' WHERE id = ?").run(cur.last_activity + AUTO_CLOSE_HOURS * 3600e3, cur.id);
+  if (cur) db.prepare("UPDATE table_sessions SET closed_at = ?, closed_by = 'auto' WHERE id = ?").run(cur.last_activity + autoCloseMin() * 60e3, cur.id);
   const now = Date.now();
   const r = db.prepare('INSERT INTO table_sessions (table_id, opened_at, last_activity) VALUES (?, ?, ?)').run(tableId, now, now);
   return db.prepare('SELECT * FROM table_sessions WHERE id = ?').get(Number(r.lastInsertRowid));
@@ -250,6 +257,12 @@ function seatFromKey(key) {
   const table = db.prepare('SELECT id, name FROM tables WHERE id = ? AND active = 1').get(sess.table_id);
   return table ? { sess, table } : null;
 }
+// Staff replies this phone has not closed yet (only the phone that placed the order gets them).
+function guestMsgs(sessionId, clientId) {
+  return db.prepare('SELECT m.id, m.text, m.created_at, o.seq FROM staff_msgs m JOIN orders o ON o.id = m.order_id WHERE m.session_id = ? AND m.client_id = ? AND m.seen_at IS NULL ORDER BY m.id')
+    .all(sessionId, clientId).map((m) => ({ id: m.id, ...parseJSON(m.text, {}), seq: m.seq, createdAt: m.created_at }));
+}
+const REPLY_KEYS = ['cannot', 'asNormal', 'soldOut', 'comeOver', 'noted'];
 function closeSession(id, by) { db.prepare('UPDATE table_sessions SET closed_at = ?, closed_by = ? WHERE id = ? AND closed_at IS NULL').run(Date.now(), by, id); }
 
 // ---------- menu, sold out, limited stock ----------
@@ -313,6 +326,9 @@ function dailyReset() {
   if (dailyReset.day === d) return; dailyReset.day = d;
   db.prepare('UPDATE ingredients SET reset_day = ? WHERE reset_day IS NULL').run(d); // counts typed before this rule last until tonight
   db.prepare('UPDATE ingredients SET stock = NULL WHERE stock IS NOT NULL AND reset_day != ?').run(d);
+  // a dish's own "portions left" works the same way: typed today, back to no limit tomorrow
+  db.prepare('UPDATE items SET stock_day = ? WHERE stock IS NOT NULL AND stock_day IS NULL').run(d);
+  db.prepare('UPDATE items SET stock = NULL, stock_day = NULL WHERE stock IS NOT NULL AND stock_day != ?').run(d);
 }
 // Take an order line's portions off the dish's own limit and the ingredients it used (sign -1), or give them back (+1).
 function changeLineStock(l, sign) {
@@ -320,7 +336,7 @@ function changeLineStock(l, sign) {
   const ings = l.ings ? Object.entries(l.ings).map(([id, per]) => ({ id: Number(id), per })) : ingOf(l.itemId); // older orders: dish-level only
   for (const g of ings) db.prepare('UPDATE ingredients SET stock = MAX(0, stock + ?) WHERE stock IS NOT NULL AND id = ?').run(sign * l.qty * g.per, g.id);
 }
-const setStock = (itemId, st) => db.prepare('UPDATE items SET stock = ? WHERE id = ?').run(st, itemId);
+const setStock = (itemId, st) => db.prepare('UPDATE items SET stock = ?, stock_day = ? WHERE id = ?').run(st, st == null ? null : today(), itemId);
 // Live availability for one guest: { itemId: { soldOut, stock, own }, _ing: { left, total } } (dishes not listed are normal).
 // stock = most portions possible (before carts); own = the dish's own limit left for this guest; _ing.left = ingredient
 // amounts this guest may still use (count minus other guests' carts). The phone works out its own cart from these.
@@ -458,7 +474,16 @@ async function handle(req, res) {
     const clientId = url.searchParams.get('clientId') || '';
     const c = db.prepare("SELECT COALESCE(SUM(status != 'void'), 0) AS n, COALESCE(SUM(client_id = ? AND status != 'void'), 0) AS mine, COUNT(*) AS all_n FROM orders WHERE session_id = ?").get(clientId, seat.sess.id);
     return send(res, 200, { table: seat.table.name, openedAt: seat.sess.opened_at, busy: busyInfo(), now: Date.now(), ...themeInfo(),
-      orderCount: c.n, mineCount: c.mine, allCount: c.all_n, avail: availability(holderOf(clientId, seat)), menuVer: menuVer + ':' + today() });
+      orderCount: c.n, mineCount: c.mine, allCount: c.all_n, avail: availability(holderOf(clientId, seat)), menuVer: menuVer + ':' + today(),
+      msgs: guestMsgs(seat.sess.id, clientId) });
+  }
+  // The guest closed a staff reply: staff see it was read.
+  if (p === '/api/msgs/seen' && req.method === 'POST') {
+    const body = await readBody(req).catch(() => null);
+    const seat = seatFromKey(body?.seat); if (!seat) return send(res, 410, { error: 'SEAT_CLOSED' });
+    for (const id of (Array.isArray(body.ids) ? body.ids : []).slice(0, 20))
+      db.prepare('UPDATE staff_msgs SET seen_at = ? WHERE id = ? AND session_id = ? AND client_id = ? AND seen_at IS NULL').run(Date.now(), Number(id), seat.sess.id, String(body.clientId || ''));
+    return send(res, 200, { ok: true });
   }
   // The guest's cart for limited dishes: reserve those portions for a few minutes so other guests see them as taken.
   if (p === '/api/holds' && req.method === 'POST') {
@@ -593,7 +618,8 @@ async function handle(req, res) {
   if (p.startsWith('/api/staff/')) {
     if (!isStaff(req)) return send(res, 401, { error: 'LOGIN' });
     let m;
-    const mapOrder = (o) => ({ id: o.id, seq: o.seq, day: o.day, tableId: o.table_id, table: o.table_name, lines: parseJSON(o.items, []),
+    const repliesOf = (id) => db.prepare('SELECT text, created_at, seen_at FROM staff_msgs WHERE order_id = ? ORDER BY id').all(id).map((r) => ({ ...parseJSON(r.text, {}), at: r.created_at, seen: !!r.seen_at }));
+    const mapOrder = (o) => ({ id: o.id, seq: o.seq, day: o.day, tableId: o.table_id, table: o.table_name, lines: parseJSON(o.items, []), replies: repliesOf(o.id),
       total: o.total, status: o.status, createdAt: o.created_at, doneAt: o.done_at });
 
     if (p === '/api/staff/orders' && req.method === 'GET') {
@@ -619,6 +645,16 @@ async function handle(req, res) {
       const rows = db.prepare('SELECT * FROM orders WHERE day = ? ORDER BY id DESC').all(day);
       return send(res, 200, { day, orders: rows.map(mapOrder) });
     }
+    // Reply to the guest who placed an order: a ready-made sentence (shown in the guest's language) or own words.
+    if ((m = /^\/api\/staff\/orders\/(\d+)\/reply$/.exec(p)) && req.method === 'POST') {
+      const body = await readBody(req).catch(() => null);
+      const o = db.prepare('SELECT id, session_id, client_id FROM orders WHERE id = ?').get(Number(m[1]));
+      if (!o) return send(res, 404, { error: 'NOT_FOUND' });
+      const k = REPLY_KEYS.includes(body?.k) ? body.k : null, t = String(body?.t || '').trim().slice(0, 300);
+      if (!k && !t) return send(res, 400, { error: 'EMPTY' });
+      db.prepare('INSERT INTO staff_msgs (order_id, session_id, client_id, text, created_at) VALUES (?, ?, ?, ?, ?)').run(o.id, o.session_id, o.client_id, JSON.stringify(k ? { k } : { t }), Date.now());
+      return send(res, 200, { ok: true });
+    }
     if ((m = /^\/api\/staff\/orders\/(\d+)\/(done|undo|void)$/.exec(p)) && req.method === 'POST') {
       const status = { done: 'done', undo: 'new', void: 'void' }[m[2]];
       const prev = db.prepare('SELECT status, items FROM orders WHERE id = ?').get(Number(m[1]));
@@ -640,7 +676,7 @@ async function handle(req, res) {
         return { id: t.id, name: t.name, session: { id: s.id, openedAt: s.opened_at, lastActivity: s.last_activity,
           orders, total: live.reduce((a, o) => a + o.total, 0), pending: orders.filter((o) => o.status === 'new').length } };
       });
-      return send(res, 200, { tables: out, now: Date.now(), autoCloseHours: AUTO_CLOSE_HOURS });
+      return send(res, 200, { tables: out, now: Date.now(), autoCloseHours: autoCloseMin() / 60, autoCloseMin: autoCloseMin() });
     }
     if ((m = /^\/api\/staff\/sessions\/(\d+)\/clear$/.exec(p)) && req.method === 'POST') {
       closeSession(Number(m[1]), 'staff');
@@ -892,8 +928,13 @@ async function adminApi(req, res, p, url) {
   if (p === '/api/admin/clear-orders' && req.method === 'POST') {
     if (body?.confirm !== 'CLEAR') return send(res, 400, { error: 'CONFIRM' });
     const n = db.prepare('SELECT COUNT(*) AS n FROM orders').get().n;
-    db.exec('DELETE FROM orders; DELETE FROM service_requests; DELETE FROM holds; DELETE FROM ing_holds; DELETE FROM table_sessions;');
+    db.exec('DELETE FROM orders; DELETE FROM service_requests; DELETE FROM holds; DELETE FROM ing_holds; DELETE FROM table_sessions; DELETE FROM staff_msgs;');
     return send(res, 200, { cleared: n });
+  }
+  // tables clear by themselves after N minutes without a new order or scan
+  if (p === '/api/admin/auto-close') {
+    if (req.method === 'POST') { const v = Math.floor(Number(body.minutes)); if (!(v >= 5 && v <= 720)) return send(res, 400, { error: 'RANGE' }); setSetting('autoCloseMin', v); }
+    return send(res, 200, { minutes: autoCloseMin() });
   }
   // automatic kitchen status: on/off, how many minutes to look back, from how many dishes it is busy / very busy
   if (p === '/api/admin/busy-auto') {
