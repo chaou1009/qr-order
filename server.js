@@ -137,7 +137,7 @@ const BUSY_EXTRA = { 0: 0, 1: 10, 2: 20 };
 let menuVer = Date.now();
 // Automatic kitchen status: count the dishes ordered in the last `window` minutes (a table usually stays about that long,
 // so this is roughly what the kitchen is still working on). From at1 dishes it is "busy", from at2 "very busy".
-const BUSY_AUTO_DEFAULT = { on: false, window: 25, at1: 15, at2: 30 };
+const BUSY_AUTO_DEFAULT = { on: false, window: 25, at1: 15, at2: 30, hold: 30 }; // hold = minutes a status picked by hand stays before automatic takes over again
 const busyAuto = () => ({ ...BUSY_AUTO_DEFAULT, ...(getSetting('busyAuto', null) || {}) });
 let loadCache = { at: 0, key: '', n: 0 };
 function recentDishes(windowMin) {
@@ -151,7 +151,10 @@ function recentDishes(windowMin) {
 function busyInfo() {
   const a = busyAuto();
   if (!a.on) { const level = Number(getSetting('busy_level', 0)) || 0; return { level, extra: BUSY_EXTRA[level] || 0, auto: false }; }
-  const load = recentDishes(a.window), level = load >= a.at2 ? 2 : load >= a.at1 ? 1 : 0;
+  const load = recentDishes(a.window);
+  // Semi-automatic: a status picked by hand on the tablet holds for `hold` minutes, then the automatic check takes over again.
+  if (a.manual && a.manual.until > Date.now()) { const level = a.manual.level; return { level, extra: BUSY_EXTRA[level], auto: true, manual: true, until: a.manual.until, load, window: a.window }; }
+  const level = load >= a.at2 ? 2 : load >= a.at1 ? 1 : 0;
   return { level, extra: BUSY_EXTRA[level], auto: true, load, window: a.window };
 }
 
@@ -635,10 +638,12 @@ async function handle(req, res) {
     }
     if (p === '/api/staff/busy' && req.method === 'POST') {
       const body = await readBody(req).catch(() => null);
-      if (body?.auto === true) { setSetting('busyAuto', { ...busyAuto(), on: true }); return send(res, 200, { busy: busyInfo() }); }
+      if (body?.auto === true) { setSetting('busyAuto', { ...busyAuto(), on: true, manual: null }); return send(res, 200, { busy: busyInfo() }); }
       const level = Number(body?.level);
       if (![0, 1, 2].includes(level)) return send(res, 400, { error: 'BAD_LEVEL' });
-      setSetting('busy_level', level); setSetting('busyAuto', { ...busyAuto(), on: false }); // a level picked by hand turns automatic off
+      setSetting('busy_level', level);
+      const a = busyAuto(); // with automatic on, a level picked by hand holds for a while, then automatic takes over again
+      if (a.on) setSetting('busyAuto', { ...a, manual: { level, until: Date.now() + a.hold * 60e3 } });
       return send(res, 200, { busy: busyInfo() });
     }
     if (p === '/api/staff/history' && req.method === 'GET') {
@@ -960,7 +965,7 @@ async function adminApi(req, res, p, url) {
   if (p === '/api/admin/busy-auto') {
     if (req.method === 'POST') {
       const a = busyAuto(), int = (v, lo, hi, d) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d; };
-      const next = { on: 'on' in body ? !!body.on : a.on, window: int(body.window, 5, 120, a.window), at1: int(body.at1, 1, 500, a.at1), at2: int(body.at2, 1, 999, a.at2) };
+      const next = { ...a, on: 'on' in body ? !!body.on : a.on, window: int(body.window, 5, 120, a.window), at1: int(body.at1, 1, 500, a.at1), at2: int(body.at2, 1, 999, a.at2), hold: int(body.hold, 5, 240, a.hold) };
       if (next.at2 <= next.at1) next.at2 = next.at1 + 1;
       setSetting('busyAuto', next);
     }
