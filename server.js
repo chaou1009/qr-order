@@ -403,6 +403,28 @@ function loadMenu() {
   })).filter((c) => c.items.length);
 }
 
+// Who uses which ingredient. dishes: whole dishes (item_ingredients). choices: choices with an ingredient, from shared option
+// groups (key t:<template>:<choice>, with how many dishes offer the group) and from dishes' own options (key i:<dish>:<group>:<choice>).
+// all = also list choices and dishes that use no ingredient (for the link picker).
+function ingLinks(all = false) {
+  const items = db.prepare('SELECT id, name, category_id, options, option_groups FROM items ORDER BY sort, id').all();
+  const catName = new Map(db.prepare('SELECT id, name FROM categories').all().map((c) => [c.id, parseJSON(c.name, {})]));
+  const nameOf = new Map(items.map((i) => [i.id, parseJSON(i.name, {})]));
+  const dishes = db.prepare('SELECT item_id, ing_id, MAX(1, qty) AS qty FROM item_ingredients').all().map((r) => ({ ing: r.ing_id, itemId: r.item_id, qty: r.qty, name: nameOf.get(r.item_id) || {} }));
+  const tplUse = {}; for (const i of items) for (const t of parseJSON(i.option_groups, []) || []) (tplUse[t] = tplUse[t] || []).push(nameOf.get(i.id));
+  const choices = [];
+  for (const t of db.prepare('SELECT * FROM option_templates ORDER BY sort, id').all()) for (const c of parseJSON(t.choices, [])) {
+    if (!all && !c.ing) continue;
+    choices.push({ key: `t:${t.id}:${c.id}`, shared: true, group: parseJSON(t.name, {}), choice: c.name, ing: c.ing ? Number(c.ing) : null, use: c.use || 1, x: c.x || 1, dishes: tplUse[t.id] || [] });
+  }
+  for (const i of items) for (const g of parseJSON(i.options, [])) for (const c of g.choices || []) {
+    if (!all && !c.ing) continue;
+    choices.push({ key: `i:${i.id}:${g.id}:${c.id}`, shared: false, group: g.name, choice: c.name, ing: c.ing ? Number(c.ing) : null, use: c.use || 1, x: c.x || 1, dishes: [nameOf.get(i.id)] });
+  }
+  if (!all) return { dishes, choices };
+  return { dishes, choices, items: items.map((i) => ({ id: i.id, name: nameOf.get(i.id), cat: catName.get(i.category_id) || {} })) };
+}
+
 // Validate a cart line against the live menu; returns a snapshot or throws.
 function priceLine(line, itemsById) {
   const it = itemsById.get(Number(line.itemId));
@@ -812,8 +834,31 @@ async function adminApi(req, res, p, url) {
       const own = new Set(db.prepare('SELECT ing_id FROM item_ingredients WHERE item_id = ?').all(it.id).map((r) => r.ing_id));
       for (const id of ids) if (!own.has(id)) used[id] = (used[id] || 0) + 1;
     }
-    const held = ingHeldByOthers('');
-    return send(res, 200, { ingredients: rows.map((g) => ({ id: g.id, name: g.name, stock: g.stock, daily: g.daily, usedBy: used[g.id] || 0, held: held.get(g.id) || 0 })) });
+    const held = ingHeldByOthers(''), links = ingLinks();
+    return send(res, 200, { ingredients: rows.map((g) => ({ id: g.id, name: g.name, stock: g.stock, daily: g.daily, usedBy: used[g.id] || 0, held: held.get(g.id) || 0,
+      dishes: links.dishes.filter((d) => d.ing === g.id), choices: links.choices.filter((c) => c.ing === g.id) })) });
+  }
+  // Everything an ingredient can be linked to, in one list: whole dishes, and choices (shared option groups, and dishes' own options).
+  if (p === '/api/admin/ingredient-targets' && req.method === 'GET') return send(res, 200, ingLinks(true));
+  // Set, in one go, everything that uses this ingredient: whole dishes (with how many per portion) and choices (with how many).
+  if ((m = /^\/api\/admin\/ingredients\/(\d+)\/links$/.exec(p)) && req.method === 'POST') {
+    const id = Number(m[1]); if (!db.prepare('SELECT id FROM ingredients WHERE id = ?').get(id)) return send(res, 404, { error: 'NOT_FOUND' });
+    const q = (v) => Math.max(1, Math.min(99, Math.floor(Number(v) || 1)));
+    const dishes = new Map((Array.isArray(body?.dishes) ? body.dishes : []).map((d) => [Number(d?.id), q(d?.qty)]));
+    db.prepare('DELETE FROM item_ingredients WHERE ing_id = ?').run(id);
+    for (const [itemId, qty] of dishes) if (db.prepare('SELECT id FROM items WHERE id = ?').get(itemId)) db.prepare('INSERT INTO item_ingredients (item_id, ing_id, qty) VALUES (?, ?, ?)').run(itemId, id, qty);
+    const want = new Map((Array.isArray(body?.choices) ? body.choices : []).map((c) => [String(c?.key), q(c?.use)]));
+    const fix = (c, key) => { if (want.has(key)) { c.ing = id; if (want.get(key) > 1) c.use = want.get(key); else delete c.use; return true; }
+      if (Number(c.ing) === id) { delete c.ing; delete c.use; return true; } return false; };
+    for (const t of db.prepare('SELECT id, choices FROM option_templates').all()) {
+      const ch = parseJSON(t.choices, []); let changed = false; for (const c of ch) changed = fix(c, `t:${t.id}:${c.id}`) || changed;
+      if (changed) db.prepare('UPDATE option_templates SET choices = ? WHERE id = ?').run(JSON.stringify(ch), t.id);
+    }
+    for (const it of db.prepare('SELECT id, options FROM items').all()) {
+      const gs = parseJSON(it.options, []); let changed = false; for (const g of gs) for (const c of g.choices || []) changed = fix(c, `i:${it.id}:${g.id}:${c.id}`) || changed;
+      if (changed) db.prepare('UPDATE items SET options = ? WHERE id = ?').run(JSON.stringify(gs), it.id);
+    }
+    return send(res, 200, { ok: true });
   }
   if ((p === '/api/admin/ingredients' && req.method === 'POST') || ((m = /^\/api\/admin\/ingredients\/(\d+)$/.exec(p)) && req.method === 'PUT')) {
     const num = (v) => v === null || v === '' || v === undefined ? null : Math.max(0, Math.min(99999, Math.floor(Number(v) || 0)));
