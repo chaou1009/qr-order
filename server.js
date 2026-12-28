@@ -403,6 +403,13 @@ function loadMenu() {
   })).filter((c) => c.items.length);
 }
 
+// For the back office dish list: which counted ingredients also limit this dish, and how many portions can be sold now.
+function ingLimitOf(it, av, tpl) {
+  const total = av._ing?.total || {}, ids = new Set(dishIngs(it.id).map((r) => r.ing_id));
+  for (const g of itemOptions(it, tpl)) for (const c of g.choices) if (c.ing) ids.add(Number(c.ing));
+  const by = [...ids].filter((id) => total[id] != null).map((id) => ({ id, left: total[id] }));
+  return by.length ? { by, now: av[it.id]?.stock ?? null } : null;
+}
 // Who uses which ingredient. dishes: whole dishes (item_ingredients). choices: choices with an ingredient, from shared option
 // groups (key t:<template>:<choice>, with how many dishes offer the group) and from dishes' own options (key i:<dish>:<group>:<choice>).
 // all = also list choices and dishes that use no ingredient (for the link picker).
@@ -758,8 +765,8 @@ async function adminApi(req, res, p, url) {
   let m;
   if (p === '/api/admin/menu' && req.method === 'GET') {
     const cats = db.prepare('SELECT * FROM categories ORDER BY sort, id').all();
-    const items = db.prepare('SELECT * FROM items ORDER BY sort, id').all();
-    return send(res, 200, { hideSoldOut: getSetting('hideSoldOut', false) === true, showPrepTime: getSetting('showPrepTime', false) === true, categories: cats.map((c) => ({ id: c.id, name: parseJSON(c.name, {}), items: items.filter((i) => i.category_id === c.id).map(adminItem) })) });
+    const items = db.prepare('SELECT * FROM items ORDER BY sort, id').all(), av = availability(''), tpl = templates();
+    return send(res, 200, { hideSoldOut: getSetting('hideSoldOut', false) === true, showPrepTime: getSetting('showPrepTime', false) === true, categories: cats.map((c) => ({ id: c.id, name: parseJSON(c.name, {}), items: items.filter((i) => i.category_id === c.id).map((i) => ({ ...adminItem(i), limit: ingLimitOf(i, av, tpl) })) })) });
   }
   // categories
   if (p === '/api/admin/categories' && req.method === 'POST') {
