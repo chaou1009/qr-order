@@ -407,8 +407,8 @@ function loadMenu() {
 function ingLimitOf(it, av, tpl) {
   const total = av._ing?.total || {}, ids = new Set(dishIngs(it.id).map((r) => r.ing_id));
   for (const g of itemOptions(it, tpl)) for (const c of g.choices) if (c.ing) ids.add(Number(c.ing));
-  const by = [...ids].filter((id) => total[id] != null).map((id) => ({ id, left: total[id] }));
-  return by.length ? { by, now: av[it.id]?.stock ?? null } : null;
+  const by = [...ids].map((id) => ({ id, left: total[id] ?? null }));
+  return by.length ? { by, now: by.some((b) => b.left != null) ? av[it.id]?.stock ?? null : null } : null;
 }
 // Who uses which ingredient. dishes: whole dishes (item_ingredients). choices: choices with an ingredient, from shared option
 // groups (key t:<template>:<choice>, with how many dishes offer the group) and from dishes' own options (key i:<dish>:<group>:<choice>).
