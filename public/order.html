@@ -285,7 +285,7 @@
   .fest.deepavali { background: linear-gradient(110deg, #5b1a8f, #b5206b 55%, #e2661b); color: #ffe39a; }
   .fest.gawai { background: radial-gradient(120% 140% at 50% 0%, #c9852a, #6f3b08 80%); color: #fff1cf; }
   .fest.christmas { background: radial-gradient(120% 140% at 50% 0%, #1f9a5c, #0d4f30 75%); color: #fff; }
-  /* New Year's Eve: midnight-blue sky, gold "2027", city skyline, fireworks behind the words */
+  /* New Year's Eve: midnight-blue sky, gold year, city skyline, fireworks behind the words */
   body[data-theme=newyear] { --accent: #946200; --accent-ink: #7a5000; --accent-soft: #fdf1d0; --bg: #f7f2e6; --nye-sky: #0a1130; --nye-gold: linear-gradient(100deg, #e8a922, #ffd766 28%, #fff6cf 50%, #ffcf4d 72%, #e8a922); }
   .fest.newyear { min-height: 176px; padding: 18px 14px 34px; color: #ffe7a3; background: radial-gradient(90% 80% at 50% 108%, rgba(255,178,46,.5), rgba(255,140,40,.14) 55%, transparent 75%), linear-gradient(180deg, #070c26, #16235c 70%, #33306b); box-shadow: 0 8px 24px rgba(10,17,48,.35), 0 0 0 1px rgba(255,205,90,.55); }
   .fest.newyear::before { opacity: .75; background-image: radial-gradient(circle at 12% 22%, #fff 0 .9px, transparent 1.3px), radial-gradient(circle at 71% 38%, #ffe7a3 0 .8px, transparent 1.2px), radial-gradient(circle at 38% 81%, #fff 0 .6px, transparent 1px), radial-gradient(circle at 86% 13%, #fff 0 .7px, transparent 1.1px); background-size: 97px 71px, 131px 89px, 73px 103px, 157px 61px; }
@@ -452,7 +452,7 @@ if (!clientId) { clientId = (crypto.randomUUID ? crypto.randomUUID() : Date.now(
 let cartKey = 'cart:' + (seat ? seat.key : '');
 let cart = seat ? store.get(cartKey, []) : []; // [{key, itemId, qty, options:{gid:[cid]}, note}]
 let menuVer = null, menu = [], itemsById = new Map(), table = null, config = { name: '' }, seatClosed = false, busy = { level: 0, extra: 0 }, skew = 0, orderCount = 0, allCount = 0, theme = 'default';
-const themeSig = (r) => [r.theme, r.banner, r.effects].join('|');
+const themeSig = (r) => [r.theme, r.banner, r.effects, r.newYear].join('|');
 let detail = null; // {item, qty, options, note, editKey}
 
 async function api(path, opts) {
@@ -972,16 +972,16 @@ const FEST_TEXT = {
   deepavali: { en: 'Happy Deepavali!', ms: 'Selamat Hari Deepavali!', zh: '屠妖节快乐！' },
   gawai: { en: 'Happy Gawai!', ms: 'Selamat Hari Gawai!', zh: '丰收节快乐！' },
   christmas: { en: 'Merry Christmas!', ms: 'Selamat Hari Krismas!', zh: '圣诞快乐，节日愉快！' },
-  newyear: { en: 'Happy New Year 2027!', ms: 'Selamat Tahun Baru 2027!', zh: '2027 新年快乐，万事顺心！' },
+  newyear: { en: 'Happy New Year {y}!', ms: 'Selamat Tahun Baru {y}!', zh: '{y} 新年快乐，万事顺心！' },
 };
 const FEST_SUB = { cny: 'GONG XI FA CAI · 恭喜发财', merdeka: 'MERDEKA · MALAYSIA DAY', raya: 'MAAF ZAHIR & BATIN', deepavali: 'FESTIVAL OF LIGHTS', gawai: 'GAYU GURU GERAI NYAMAI', christmas: 'SEASON’S GREETINGS', newyear: 'CHEERS TO A BRAND-NEW YEAR' };
 // skyline with the Twin Towers and KL Tower, windows lit
 const NYE_CITY = '<svg class="city" viewBox="0 0 360 40" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#050920" d="M0 40V27h14v-6h16v9h10V18h18v12h12V24h14v8h10V14l3-4 3 4v18h8V22h16v10h14V20h12v12h10V13l3-3V7l2-6 2 6v3l3 3v11h10V13l3-3V7l2-6 2 6v3l3 3v19h12V23h14v9h16l1-17-3-3 3-4 1-7 1 7 3 4-3 3 1 17h12V19h18v13h10V25h16v-7h14v12h12v-7h16v9H360V40z"/><g fill="#ffd36e"><path d="M18 25h2v2h-2zM24 30h2v2h-2zM45 22h2v2h-2zM51 27h2v2h-2zM75 29h2v2h-2zM118 27h2v2h-2zM125 32h2v2h-2zM148 25h2v2h-2zM176 18h2v2h-2zM180 25h2v2h-2zM196 18h2v2h-2zM200 27h2v2h-2zM224 28h2v2h-2zM284 24h2v2h-2zM291 29h2v2h-2zM312 29h2v2h-2zM326 23h2v2h-2zM350 29h2v2h-2z"/></g></svg>';
-let banner = null, effects = true;
+let banner = null, effects = true, newYear = ''; // newYear comes from the server, so the theme is right every year
 function festHTML() {
   if (banner) return `<div class="fest-img"><img src="${esc(banner)}" alt=""><canvas></canvas></div>`;
   if (!FEST_TEXT[theme]) return '';
-  if (theme === 'newyear') return `<div class="fest newyear"><canvas></canvas>${NYE_CITY}<span class="txt"><span class="yr">2027</span><span class="g1">${esc((FEST_TEXT.newyear[lang] || FEST_TEXT.newyear.en).replace(/ ?2027 ?/, ''))}</span><span class="g2">${esc(FEST_SUB.newyear)}</span></span></div>`;
+  if (theme === 'newyear') return `<div class="fest newyear"><canvas></canvas>${NYE_CITY}<span class="txt"><span class="yr">${newYear}</span><span class="g1">${esc((FEST_TEXT.newyear[lang] || FEST_TEXT.newyear.en).replace(/ ?\{y\} ?/, ''))}</span><span class="g2">${esc(FEST_SUB.newyear)}</span></span></div>`;
   const ic = FEST_ICON[theme];
   return `<div class="fest ${theme}"><span class="ic l">${ic}</span><span class="txt"><span class="g1">${esc(FEST_TEXT[theme][lang] || FEST_TEXT[theme].en)}</span><span class="g2">${esc(FEST_SUB[theme])}</span></span><span class="ic r">${ic}</span><canvas></canvas></div>`;
 }
@@ -991,7 +991,7 @@ function applyTheme() {
     document.body.dataset.theme = theme;
     const svg = FEST_ICON[theme].replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace(/currentColor/g, MOTIF_COLOR[theme]).replace(/#b3121b|#0b5a33/g, '#fff');
     document.body.style.setProperty('--motif', `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
-    document.body.style.setProperty('--greet', JSON.stringify(FEST_TEXT[theme][lang] || FEST_TEXT[theme].en));
+    document.body.style.setProperty('--greet', JSON.stringify((FEST_TEXT[theme][lang] || FEST_TEXT[theme].en).replace('{y}', newYear)));
   } else delete document.body.dataset.theme;
   const el = $('festBar'); if (el) el.innerHTML = festHTML();
   startFx();
@@ -1119,7 +1119,7 @@ async function checkSeat() {
   try { const r = await api('/api/seat?key=' + encodeURIComponent(seat.key) + '&clientId=' + encodeURIComponent(clientId)); skew = r.now - Date.now();
     if (r.busy.level !== busy.level || r.busy.extra !== busy.extra) { busy = r.busy; if ($('busyBar')) $('busyBar').innerHTML = busyHTML(); }
     if (r.orderCount !== orderCount || r.allCount !== allCount) { orderCount = r.orderCount; allCount = r.allCount; renderOrdersBtn(); }
-    if (themeSig(r) !== themeSig({ theme, banner, effects })) { theme = r.theme; banner = r.banner; effects = r.effects; applyTheme(); }
+    if (themeSig(r) !== themeSig({ theme, banner, effects, newYear })) { theme = r.theme; banner = r.banner; effects = r.effects; newYear = r.newYear; applyTheme(); }
     if (r.menuVer && menuVer && r.menuVer !== menuVer) refreshFromShop(); // back office changed something
     menuVer = r.menuVer || menuVer;
     applyAvail(r.avail);
@@ -1201,7 +1201,7 @@ document.addEventListener('visibilitychange', async () => {
     } else if (!seat) return showClosed();
 
     table = { name: seat.table };
-    const st = await api('/api/seat?key=' + encodeURIComponent(seat.key) + '&clientId=' + encodeURIComponent(clientId)); busy = st.busy; menuVer = st.menuVer || null; skew = st.now - Date.now(); orderCount = st.orderCount; allCount = st.allCount; theme = st.theme; banner = st.banner; effects = st.effects;
+    const st = await api('/api/seat?key=' + encodeURIComponent(seat.key) + '&clientId=' + encodeURIComponent(clientId)); busy = st.busy; menuVer = st.menuVer || null; skew = st.now - Date.now(); orderCount = st.orderCount; allCount = st.allCount; theme = st.theme; banner = st.banner; effects = st.effects; newYear = st.newYear;
     cartKey = 'cart:' + seat.key; cart = store.get(cartKey, []);
   } catch (e) { if (e.status === 404) return fatal(); if (e.status === 410) return showClosed(); $('app').innerHTML = `<div class="fatal"><h2>${esc(t('netErr'))}</h2><button class="primary center" style="max-width:240px;margin:20px auto" onclick="location.reload()">↻</button></div>`; return; }
   await reloadMenu(); renderPage();

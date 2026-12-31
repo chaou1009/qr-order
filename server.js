@@ -734,9 +734,11 @@ async function handle(req, res) {
 
 // ---------- back office (admin) API ----------
 const shopInfo = () => ({ name: getSetting('shopName', '') || RESTAURANT_NAME, logo: getSetting('logo', '') || null, hideSoldOut: getSetting('hideSoldOut', false) === true, showPrepTime: getSetting('showPrepTime', false) === true });
+// year on the New Year theme: from July it is the coming year, before that the current one (shop time)
+const newYear = (ms = Date.now()) => { const [y, m] = dayOf(ms).split('-').map(Number); return m >= 7 ? y + 1 : y; };
 function themeInfo() {
   const theme = getSetting('theme', 'default');
-  return { theme, banner: getSetting('banner:' + theme, '') || null, effects: getSetting('effects', true) !== false };
+  return { theme, banner: getSetting('banner:' + theme, '') || null, effects: getSetting('effects', true) !== false, newYear: newYear() };
 }
 const THEMES = ['default', 'cny', 'merdeka', 'raya', 'deepavali', 'gawai', 'christmas', 'newyear'];
 const clean3 = (o, max = 80) => { const r = {}; for (const k of ['en', 'ms', 'zh']) { const v = String(o?.[k] ?? '').trim().slice(0, max); if (v) r[k] = v; } return r; };
