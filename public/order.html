@@ -285,6 +285,17 @@
   .fest.deepavali { background: linear-gradient(110deg, #5b1a8f, #b5206b 55%, #e2661b); color: #ffe39a; }
   .fest.gawai { background: radial-gradient(120% 140% at 50% 0%, #c9852a, #6f3b08 80%); color: #fff1cf; }
   .fest.christmas { background: radial-gradient(120% 140% at 50% 0%, #1f9a5c, #0d4f30 75%); color: #fff; }
+  /* New Year's Eve: midnight-blue sky, gold "2027", city skyline, fireworks behind the words */
+  body[data-theme=newyear] { --accent: #946200; --accent-ink: #7a5000; --accent-soft: #fdf1d0; --bg: #f7f2e6; --nye-sky: #0a1130; --nye-gold: linear-gradient(100deg, #e8a922, #ffd766 28%, #fff6cf 50%, #ffcf4d 72%, #e8a922); }
+  .fest.newyear { min-height: 176px; padding: 18px 14px 34px; color: #ffe7a3; background: radial-gradient(90% 80% at 50% 108%, rgba(255,178,46,.5), rgba(255,140,40,.14) 55%, transparent 75%), linear-gradient(180deg, #070c26, #16235c 70%, #33306b); box-shadow: 0 8px 24px rgba(10,17,48,.35), 0 0 0 1px rgba(255,205,90,.55); }
+  .fest.newyear::before { opacity: .75; background-image: radial-gradient(circle at 12% 22%, #fff 0 .9px, transparent 1.3px), radial-gradient(circle at 71% 38%, #ffe7a3 0 .8px, transparent 1.2px), radial-gradient(circle at 38% 81%, #fff 0 .6px, transparent 1px), radial-gradient(circle at 86% 13%, #fff 0 .7px, transparent 1.1px); background-size: 97px 71px, 131px 89px, 73px 103px, 157px 61px; }
+  .fest.newyear canvas { z-index: 0; }
+  .fest.newyear .txt { position: relative; z-index: 1; }
+  .fest.newyear .yr { display: block; font-size: 62px; line-height: 1; font-weight: 900; letter-spacing: .06em; margin-right: -.06em; font-variant-numeric: tabular-nums; background: var(--nye-gold) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 12px rgba(255,190,60,.55)); animation: nyeShine 4.5s linear infinite; }
+  .fest.newyear .g1 { margin-top: 6px; color: #fff3cc; text-shadow: 0 1px 4px #070c26, 0 0 12px #070c26; }
+  .fest.newyear .g2 { opacity: 1; color: #ffd978; text-shadow: 0 1px 4px #070c26; }
+  .fest.newyear .city { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 40px; z-index: 0; }
+  @keyframes nyeShine { from { background-position: 200% 0; } to { background-position: 0 0; } }
   .fest-img { position: relative; margin: 0 0 14px; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 18px rgba(0,0,0,.12); background: var(--chip); }
   .fest-img img { display: block; width: 100%; height: auto; max-height: 220px; object-fit: cover; }
   #fxPage { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 35; transition: opacity 1.5s; }
@@ -295,8 +306,22 @@
   body[data-theme] .cartbar { background: linear-gradient(100deg, var(--accent-ink), var(--accent)); }
   body[data-theme] .footer-space::before { content: var(--greet); display: block; font-weight: 800; color: var(--accent-ink); margin-bottom: 4px; }
   body[data-theme] .success .tick { background: var(--accent); }
+  body[data-theme=newyear] .tab.active { background: var(--nye-sky); color: #ffd978; box-shadow: 0 0 0 1px #d9a532 inset; }
+  body[data-theme=newyear] .cartbar { background: linear-gradient(100deg, #0a1130, #22306e); box-shadow: 0 0 0 1.5px #d9a532, 0 8px 26px rgba(10,17,48,.45); }
+  body[data-theme=newyear] .cartbar .go { background: linear-gradient(100deg, #f0b52e, #ffe08a 50%, #f0b52e); color: #2a1c00; }
+  /* after ordering: the whole screen is a night sky so the fireworks glow; order details sit on light cards */
+  body[data-theme=newyear] .success { background: radial-gradient(80% 40% at 50% 104%, rgba(255,178,46,.4), transparent 75%), linear-gradient(180deg, #070c26, #16235c 70%, #33306b); }
+  body[data-theme=newyear] .success .tick { background: linear-gradient(135deg, #f0b52e, #ffe08a 50%, #f0b52e); box-shadow: 0 0 30px rgba(255,190,60,.55); }
+  body[data-theme=newyear] .success .tick svg { color: #2a1c00; }
+  body[data-theme=newyear] .success h2 { color: #ffe08a; }
+  body[data-theme=newyear] .success .sub { color: #e3e6f7; }
+  body[data-theme=newyear] .success .primary { background: linear-gradient(100deg, #f0b52e, #ffe08a 50%, #f0b52e); color: #2a1c00; }
+  body[data-theme=newyear] .success .receipt { background: var(--surface); }
   #fxPage.top { z-index: 65; }
-  @media (prefers-reduced-motion: reduce) { .fest .ic { animation: none !important; } }
+  #fxPage.night { background: linear-gradient(180deg, rgba(7,12,38,.94), rgba(18,29,80,.9) 60%, rgba(51,48,107,.82)); transition: opacity .9s; pointer-events: auto; }
+  body.nye-open .fest.newyear { z-index: 36; } /* the banner shines above the night sky */
+  #fxPage.gone { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { .fest .ic, .fest .yr { animation: none !important; } }
   .rtag { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 6px; margin-left: 6px; vertical-align: 2px; background: #fff1e0; color: #a45200; }
   .rtag.ack { background: #e6f4ea; color: #1e7a3c; }
   .rm-line .again { color: var(--accent-ink); font-weight: 600; }
@@ -938,6 +963,7 @@ const FEST_ICON = {
   deepavali: '<svg viewBox="0 0 32 32"><path d="M16 4c3 4 3 7 0 10-3-3-3-6 0-10z" fill="#ffd166"/><path d="M4 17h24c-1 6-6 10-12 10S5 23 4 17z" fill="currentColor"/><path d="M10 27h12" stroke="currentColor" stroke-width="2"/></svg>',
   gawai: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M16 31V9c0-4 3-6 6-7M16 16c-4-1-7-4-8-8M16 22c4-1 7-3 9-7"/><g fill="currentColor" stroke="none"><ellipse cx="22" cy="3" rx="2" ry="1.2"/><ellipse cx="8" cy="7" rx="1.3" ry="2"/><ellipse cx="25" cy="14" rx="2" ry="1.2"/><ellipse cx="10" cy="11" rx="1.3" ry="2"/><ellipse cx="20" cy="18" rx="2" ry="1.2"/></g></svg>',
   christmas: '<svg viewBox="0 0 32 32"><path d="M16 2l2 4h-4z" fill="#ffd166"/><path d="M16 5l7 9h-4l6 8h-5l5 6H7l5-6H7l6-8H9z" fill="currentColor"/><rect x="14" y="28" width="4" height="3" fill="#8b5a2b"/><circle cx="13" cy="17" r="1.3" fill="#ffd166"/><circle cx="19" cy="21" r="1.3" fill="#ff6b6b"/><circle cx="15" cy="24" r="1.3" fill="#ffd166"/></svg>',
+  newyear: '<svg viewBox="0 0 32 32"><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 11V3M16 21v8M11 16H3M21 16h8M12.5 12.5L7 7M19.5 12.5L25 7M12.5 19.5L7 25M19.5 19.5L25 25"/></g><circle cx="16" cy="16" r="2.4" fill="currentColor"/><g fill="#ffc83d"><circle cx="11.6" cy="4.6" r="1.4"/><circle cx="20.4" cy="4.6" r="1.4"/><circle cx="27.4" cy="11.6" r="1.4"/><circle cx="27.4" cy="20.4" r="1.4"/><circle cx="20.4" cy="27.4" r="1.4"/><circle cx="11.6" cy="27.4" r="1.4"/><circle cx="4.6" cy="20.4" r="1.4"/><circle cx="4.6" cy="11.6" r="1.4"/></g></svg>',
 };
 const FEST_TEXT = {
   cny: { en: 'Happy Chinese New Year!', ms: 'Selamat Tahun Baru Cina!', zh: '新春快乐，万事如意！' },
@@ -946,16 +972,20 @@ const FEST_TEXT = {
   deepavali: { en: 'Happy Deepavali!', ms: 'Selamat Hari Deepavali!', zh: '屠妖节快乐！' },
   gawai: { en: 'Happy Gawai!', ms: 'Selamat Hari Gawai!', zh: '丰收节快乐！' },
   christmas: { en: 'Merry Christmas!', ms: 'Selamat Hari Krismas!', zh: '圣诞快乐，节日愉快！' },
+  newyear: { en: 'Happy New Year 2027!', ms: 'Selamat Tahun Baru 2027!', zh: '2027 新年快乐，万事顺心！' },
 };
-const FEST_SUB = { cny: 'GONG XI FA CAI · 恭喜发财', merdeka: 'MERDEKA · MALAYSIA DAY', raya: 'MAAF ZAHIR & BATIN', deepavali: 'FESTIVAL OF LIGHTS', gawai: 'GAYU GURU GERAI NYAMAI', christmas: 'SEASON’S GREETINGS' };
+const FEST_SUB = { cny: 'GONG XI FA CAI · 恭喜发财', merdeka: 'MERDEKA · MALAYSIA DAY', raya: 'MAAF ZAHIR & BATIN', deepavali: 'FESTIVAL OF LIGHTS', gawai: 'GAYU GURU GERAI NYAMAI', christmas: 'SEASON’S GREETINGS', newyear: 'CHEERS TO A BRAND-NEW YEAR' };
+// skyline with the Twin Towers and KL Tower, windows lit
+const NYE_CITY = '<svg class="city" viewBox="0 0 360 40" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#050920" d="M0 40V27h14v-6h16v9h10V18h18v12h12V24h14v8h10V14l3-4 3 4v18h8V22h16v10h14V20h12v12h10V13l3-3V7l2-6 2 6v3l3 3v11h10V13l3-3V7l2-6 2 6v3l3 3v19h12V23h14v9h16l1-17-3-3 3-4 1-7 1 7 3 4-3 3 1 17h12V19h18v13h10V25h16v-7h14v12h12v-7h16v9H360V40z"/><g fill="#ffd36e"><path d="M18 25h2v2h-2zM24 30h2v2h-2zM45 22h2v2h-2zM51 27h2v2h-2zM75 29h2v2h-2zM118 27h2v2h-2zM125 32h2v2h-2zM148 25h2v2h-2zM176 18h2v2h-2zM180 25h2v2h-2zM196 18h2v2h-2zM200 27h2v2h-2zM224 28h2v2h-2zM284 24h2v2h-2zM291 29h2v2h-2zM312 29h2v2h-2zM326 23h2v2h-2zM350 29h2v2h-2z"/></g></svg>';
 let banner = null, effects = true;
 function festHTML() {
   if (banner) return `<div class="fest-img"><img src="${esc(banner)}" alt=""><canvas></canvas></div>`;
   if (!FEST_TEXT[theme]) return '';
+  if (theme === 'newyear') return `<div class="fest newyear"><canvas></canvas>${NYE_CITY}<span class="txt"><span class="yr">2027</span><span class="g1">${esc((FEST_TEXT.newyear[lang] || FEST_TEXT.newyear.en).replace(/ ?2027 ?/, ''))}</span><span class="g2">${esc(FEST_SUB.newyear)}</span></span></div>`;
   const ic = FEST_ICON[theme];
   return `<div class="fest ${theme}"><span class="ic l">${ic}</span><span class="txt"><span class="g1">${esc(FEST_TEXT[theme][lang] || FEST_TEXT[theme].en)}</span><span class="g2">${esc(FEST_SUB[theme])}</span></span><span class="ic r">${ic}</span><canvas></canvas></div>`;
 }
-const MOTIF_COLOR = { cny: '#d62828', merdeka: '#0b2a7a', raya: '#13804a', deepavali: '#c2410c', gawai: '#a45a13', christmas: '#11603a' };
+const MOTIF_COLOR = { cny: '#d62828', merdeka: '#0b2a7a', raya: '#13804a', deepavali: '#c2410c', gawai: '#a45a13', christmas: '#11603a', newyear: '#a87008' };
 function applyTheme() {
   if (FEST_TEXT[theme]) {
     document.body.dataset.theme = theme;
@@ -977,6 +1007,7 @@ const FX = {
   raya: { n: 22, make: (w) => ({ x: Math.random() * w, y: -10, r: 2.5 + Math.random() * 3, vy: .3 + Math.random() * .6, a: Math.random() * 6, rot: Math.random() * 6, vr: .01, c: '#ffd86b' }), draw: star },
   deepavali: { n: 30, up: true, make: (w, h) => ({ x: Math.random() * w, y: h + 10, r: 1.2 + Math.random() * 2.2, vy: -(.4 + Math.random() * .9), a: Math.random() * 6, c: ['#ffd166', '#ff9f1c', '#ffe8a3'][Math.floor(Math.random() * 3)], glow: true }), draw: dot },
   gawai: { n: 24, make: (w) => ({ x: Math.random() * w, y: -10, r: 2.5 + Math.random() * 2, vy: .5 + Math.random() * .7, a: Math.random() * 6, rot: Math.random() * 6, vr: (Math.random() - .5) * .08, c: ['#ffd36e', '#e9b44c', '#a3c45a'][Math.floor(Math.random() * 3)], petal: true }), draw: petal },
+  newyear: { run: fireworks },
 };
 function dot(g, p) { if (p.glow) { g.shadowColor = p.c; g.shadowBlur = 8; } else if (p.soft) { g.shadowColor = 'rgba(30,70,110,.5)'; g.shadowBlur = 4; } g.fillStyle = p.c; g.globalAlpha = p.alpha ?? .9; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); g.shadowBlur = 0; }
 function petal(g, p) { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = p.c; g.globalAlpha = .9; g.beginPath(); g.ellipse(0, 0, p.r, p.r * .55, 0, 0, 7); g.fill(); g.restore(); }
@@ -995,9 +1026,49 @@ function hongbao(g, p) { // little red packet with a gold seal, swaying
 function confetti(g, p) { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.scale(1, Math.cos(p.a * 2)); g.fillStyle = p.c; g.globalAlpha = .95; g.fillRect(-p.r, -p.r * .45, p.r * 2, p.r * .9); g.restore(); }
 function star(g, p) { g.save(); g.translate(p.x, p.y); g.rotate(p.rot); g.fillStyle = p.c; g.globalAlpha = .55 + .45 * Math.abs(Math.sin(p.a * 2)); g.beginPath();
   for (let i = 0; i < 10; i++) { const r = i % 2 ? p.r * .45 : p.r; g.lineTo(Math.cos(i * Math.PI / 5 - Math.PI / 2) * r, Math.sin(i * Math.PI / 5 - Math.PI / 2) * r); } g.fill(); g.restore(); }
+// Fireworks: rockets climb with a gold tail, burst into fading sparks, plus slow gold glitter. Speeds are per second, so 60 Hz and 120 Hz phones look the same.
+const FW_COLORS = [['#ffd35c', '#fff3c4'], ['#ffd35c', '#fff3c4'], ['#ffb02e', '#ffe9a8'], ['#ff6f7d', '#ffd9a0'], ['#7fc4ff', '#f2fbff'], ['#c79bff', '#ffe9a8']];
+function fireworks(cv, { until = Infinity, banner = false } = {}) {
+  const g = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1), rnd = (a, b) => a + Math.random() * (b - a);
+  const night = cv.classList.contains('night'); let w = 0, h = 0, last = 0, next = 0, side = 0; const rockets = [], sparks = [], glitter = [];
+  const size = () => { w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }; size();
+  const unit = banner ? 1 : Math.min(2.8, Math.max(1.9, w / 190)); // sparks fly further on the full page
+  const run = { stop: false }; if (banner) fxRuns.push(run); const t0 = performance.now();
+  for (let i = 0; i < (banner ? 16 : 34); i++) glitter.push({ x: Math.random(), y: Math.random(), r: rnd(.6, 1.7), v: rnd(.02, .06), a: rnd(0, 6) });
+  const launch = () => { side = 1 - side; // left and right in turn, so the words in the middle stay readable
+    const x = w * (side ? rnd(.08, .36) : rnd(.64, .92)), ty = h * (banner ? rnd(.16, .42) : night ? rnd(.38, .72) : rnd(.08, .42)), T = banner ? .6 : .8;
+    rockets.push({ x, y: h, sy: h, ty, t: 0, T, c: FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)] }); };
+  const burst = (r) => { const kind = Math.random(), n = banner ? 40 : 84, sp = rnd(62, 86) * unit;
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rnd(-.05, .05); const v = sp * (kind < .35 ? (i % 2 ? 1 : .55) : kind < .6 ? rnd(.92, 1.05) : Math.sqrt(Math.random()) * 1.1);
+      sparks.push({ x: r.x, y: r.ty, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, T: rnd(1, 1.6), c: r.c[i % 3 ? 0 : 1], lw: rnd(1, 1.7) * (banner ? 1 : 1.5), tw: Math.random() < .35 }); } };
+  const tick = (now) => {
+    if (run.stop || !cv.isConnected) return;
+    requestAnimationFrame(tick);
+    const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
+    if (banner && cv.getBoundingClientRect().bottom < 0) return; // scrolled away: rest the phone
+    if (cv.clientWidth !== w || cv.clientHeight !== h) size();
+    const ending = now - t0 > until;
+    g.clearRect(0, 0, w, h); g.lineCap = 'round';
+    if (!ending && now >= next) { launch(); if (!banner && Math.random() < .5) launch(); next = now + (banner ? rnd(800, 1500) : rnd(380, 700)); }
+    for (const p of glitter) { p.a += dt * 3; p.y += p.v * dt; if (p.y > 1.02) { p.y = -.02; p.x = Math.random(); }
+      g.globalAlpha = (.25 + .65 * Math.abs(Math.sin(p.a))) * (ending ? .5 : 1); g.fillStyle = '#ffd766'; g.beginPath(); g.arc(p.x * w, p.y * h, p.r, 0, 7); g.fill(); }
+    for (let i = rockets.length - 1; i >= 0; i--) { const r = rockets[i]; r.t += dt; const k = Math.min(1, r.t / r.T), e = 1 - (1 - k) * (1 - k); r.y = r.sy + (r.ty - r.sy) * e;
+      const tail = (1 - k) * h * .16 + 4, gr = g.createLinearGradient(0, r.y, 0, r.y + tail); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(1, 'rgba(255,190,70,0)');
+      g.globalAlpha = 1; g.strokeStyle = gr; g.lineWidth = banner ? 1.6 : 2.4; g.beginPath(); g.moveTo(r.x, r.y); g.lineTo(r.x, r.y + tail); g.stroke();
+      if (k >= 1) { burst(r); rockets.splice(i, 1); sparks.push({ flash: true, x: r.x, y: r.ty, t: 0, T: .3, c: r.c[0], vx: 0, vy: 0 }); } }
+    for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.t += dt; const k = p.t / p.T; if (k >= 1) { sparks.splice(i, 1); continue; }
+      if (p.flash) { const R = 34 * unit, gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, R); gr.addColorStop(0, '#fff6d8'); gr.addColorStop(.3, p.c); gr.addColorStop(1, 'rgba(255,200,90,0)'); g.globalAlpha = (1 - k) * .6; g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, R, 0, 7); g.fill(); continue; }
+      const drag = Math.exp(-2.1 * dt); p.vx *= drag; p.vy = p.vy * drag + 26 * unit * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      g.globalAlpha = (1 - k * k) * (p.tw && k > .45 ? .25 + .75 * Math.random() : 1); g.strokeStyle = p.c; g.lineWidth = p.lw * (1 - k * .5); // the trail points back along the flight
+      g.beginPath(); g.moveTo(p.x - p.vx * .2, p.y - p.vy * .2); g.lineTo(p.x, p.y); g.stroke(); }
+    g.globalAlpha = 1;
+    if (ending && !cv.classList.contains('gone') && !rockets.length) { cv.classList.add('gone'); setTimeout(() => cv.remove(), 1000); }
+  };
+  requestAnimationFrame(tick);
+}
 let fxRuns = [];
 function fxRun(cv, kind, { scale = 1, until = Infinity, banner = false } = {}) {
-  const k = FX[kind]; if (!k || !cv) return; const g = cv.getContext('2d'); const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const k = FX[kind]; if (!k || !cv) return; if (k.run) return k.run(cv, { until, banner }); const g = cv.getContext('2d'); const dpr = Math.min(2, window.devicePixelRatio || 1);
   let w = 0, h = 0; const size = () => { w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); }; size();
   const n = Math.round(k.n * scale); const ps = Array.from({ length: n }, () => { const p = k.make(w, h); p.y = Math.random() * h; return p; });
   const run = { stop: false }; if (banner) fxRuns.push(run); const t0 = performance.now();
@@ -1022,12 +1093,20 @@ function startFx() {
   fxRuns.forEach((r) => r.stop = true); fxRuns = [];
   if (!effects || !FX[theme] || matchMedia('(prefers-reduced-motion: reduce)').matches) { document.getElementById('fxPage')?.remove(); return; }
   const cv = document.querySelector('#festBar canvas'); if (cv) fxRun(cv, theme, { scale: .5, banner: true });
-  if (!fxPageShown) { fxPageShown = true; fxShower(7000); } // a gentle shower over the whole page for the first few seconds only, so the menu stays easy to read
+  if (!fxPageShown) { fxPageShown = true; fxShower(theme === 'newyear' ? 4500 : 7000); } // a gentle shower over the whole page for the first few seconds only, so the menu stays easy to read
 }
 function fxShower(ms, onTop) {
   if (!effects || !FX[theme] || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.getElementById('fxPage')?.remove();
-  const pc = document.createElement('canvas'); pc.id = 'fxPage'; if (onTop) pc.className = 'top'; document.body.appendChild(pc); fxRun(pc, theme, { scale: 1, until: ms });
+  const pc = document.createElement('canvas'); pc.id = 'fxPage'; if (onTop) pc.className = 'top'; document.body.appendChild(pc);
+  if (theme === 'newyear' && !onTop) { // night sky over the menu for a few seconds; the first touch clears it
+    pc.className = 'night'; document.body.classList.add('nye-open');
+    // the clearing tap must not press a button hidden under the sky, so let taps through only once it is over
+    const clear = () => { pc.classList.add('gone'); setTimeout(() => { pc.style.pointerEvents = 'none'; }, 350); setTimeout(() => pc.remove(), 1000); };
+    ['pointerdown', 'wheel'].forEach((ev) => pc.addEventListener(ev, clear, { once: true, passive: true }));
+    new MutationObserver((_, o) => { if (!pc.isConnected) { document.body.classList.remove('nye-open'); o.disconnect(); } }).observe(document.body, { childList: true });
+  }
+  fxRun(pc, theme, { scale: 1, until: ms });
 }
 
 // ---------------- kitchen busy notice ----------------

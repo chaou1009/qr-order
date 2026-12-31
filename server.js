@@ -738,7 +738,7 @@ function themeInfo() {
   const theme = getSetting('theme', 'default');
   return { theme, banner: getSetting('banner:' + theme, '') || null, effects: getSetting('effects', true) !== false };
 }
-const THEMES = ['default', 'cny', 'merdeka', 'raya', 'deepavali', 'gawai', 'christmas'];
+const THEMES = ['default', 'cny', 'merdeka', 'raya', 'deepavali', 'gawai', 'christmas', 'newyear'];
 const clean3 = (o, max = 80) => { const r = {}; for (const k of ['en', 'ms', 'zh']) { const v = String(o?.[k] ?? '').trim().slice(0, max); if (v) r[k] = v; } return r; };
 const toSen = (rm) => { const n = Math.round(Number(rm) * 100); return Number.isFinite(n) && n >= 0 && n <= 1e7 ? n : null; };
 const slug = () => crypto.randomBytes(4).toString('hex');
